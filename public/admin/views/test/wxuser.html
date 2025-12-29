@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,intial-scale=1,user-scalable=no">
+    <title>微信授权测试</title>
+    <script src="/static/common/js/vue/2.7.14/vue.js"></script>
+    <script src="/static/adminStatic/js/common/common.js"></script>
+
+    <link rel="stylesheet" href="/static/adminStatic/css/common/common.css">
+
+</head>
+<body>
+<el-container id="app" v-cloak>
+    <el-main>
+        <el-card class="box-card" shadow="never">
+
+            <div id="main">
+                <button @click='getCode'>getCode</button>
+
+                <button @click='alertCode'>alertCode</button>
+
+                <button @click='sendCode'>sendCode</button>
+
+                <button @click='getSession'>getSession</button>
+            </div>
+
+
+
+        </el-card>
+
+    </el-main>
+
+
+</el-container>
+
+
+<script>
+
+    function getUrlParams(name) {
+        let reg = `(^|&)${name}=([^&]*)(&|$)`
+        let r = window.location.search.substr(1).match(reg);
+        if (r != null) return unescape(r[2]); return null;
+    }
+
+    var app=new Vue({
+        el: '#app',
+        data: {
+
+        },
+        mounted: function(){
+            this.sendCode();
+            this.getSession();
+        },
+        methods:{
+            getCode: function(){
+                let url="https://open.weixin.qq.com/connect/oauth2/authorize?appid=wx1857acb145871357&redirect_uri=http%3A%2F%2Fhxzpb.imjamy.com%2Fwx%2Fauth.html&response_type=code&scope=snsapi_base&state=#wechat_redirect";
+                location.href=url;
+            },
+            alertCode: function(){
+                alert(getUrlParams('code'));
+            },
+            sendCode: function(){
+                if(getUrlParams('code')!=null){
+                    http.get('api/Test/getwxuser',{code:getUrlParams('code')},function(data){
+                        location.href="http://hxzpb.imjamy.com/wx/auth.html";
+                    })
+                }
+            },
+            getSession: function(){
+                http.get('api/Test/getsession',{},function(data){
+                    console.log(data);
+                })
+            }
+
+        }
+    })
+
+
+
+</script>
+
+
+
+</body>
+</html>

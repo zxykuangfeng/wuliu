@@ -1,0 +1,2 @@
+https://unpkg.com/@wangeditor/editor@latest/dist/index.js
+https://unpkg.com/@wangeditor/editor@latest/dist/css/style.css

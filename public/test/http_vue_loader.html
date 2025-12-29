@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <script src="/static/common/js/vue/2.7.14/vue.js"></script>
+    <script src="https://unpkg.com/http-vue-loader"></script>
+
+</head>
+
+<body>
+<div id="my-app">
+    <my-component></my-component>
+</div>
+
+<script type="text/javascript">
+    new Vue({
+        el: '#my-app',
+        components: {
+            'my-component': httpVueLoader('my-component.vue')
+        }
+    });
+</script>
+
+<style>
+    .hello {
+        background-color: red;
+    }
+</style>
+
+</body>
+</html>

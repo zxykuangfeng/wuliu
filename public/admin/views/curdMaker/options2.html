@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>自定义模型</title>
+    <script src="/static/common/js/vue/2.7.14/vue.js"></script>
+    <script src="/static/adminStatic/js/common/common.js"></script>
+
+    <link rel="stylesheet" href="/static/adminStatic/css/common/common.css">
+
+    <style>
+
+    </style>
+
+</head>
+<body>
+    <el-container id="app" v-cloak>
+        <el-main>
+            <el-card class="box-card" shadow="never">
+                <div slot="header" class="clearfix">
+                    <span>模型</span>
+                </div>
+
+                <div id="main">
+
+                    <el-form :rules="rules" ref="form" label-width="150px" style="width: 800px;" v-loading="loading">
+
+
+
+
+                        <el-form-item v-if="form.Rule">
+                            <el-button type="primary" @click="submitSiteInfo">保存</el-button>
+                        </el-form-item>
+
+                    </el-form>
+
+
+
+
+                </div>
+
+            </el-card>
+
+        </el-main>
+
+
+    </el-container>
+
+
+    <script>
+
+        var app=new Vue({
+            el: '#app',
+            data: {
+                loading: true,
+                token: localStorage.getItem('token'),
+                form: {
+                    table: [
+                        {
+                            field: {
+                                name: '',
+                                type: 'int',
+                                length: 11,
+                                decimal: 0,// 小数长度
+                                isNull: 0,
+                                required: 0,// 必填
+                                primaryKey: 0,// 主键
+                                default: '',// 默认值
+                                note: ''// 备注
+                            },
+                            form: {
+                                type: ''
+                            }
+                        }
+                    ]
+                },
+                dict: {
+                    // 常用类型
+                    fieldType: ['varchar','int','tinyint','text','decimal'],
+                    formType: [
+                        {
+                            type: 'input_text',
+                            name: '文本输入框',
+                            options: {
+
+                            }
+                        },
+                        {
+                            type: 'textarea',
+                            name: '文本域',
+                        },
+                        {
+                            type: 'date',
+                            name: '日期框',
+                        },
+                        {
+                            type: 'select',
+                            name: '下拉框',
+                        },
+                        {
+                            type: 'radio',
+                            name: '单选框',
+                        },
+                        {
+                            type: 'checkbox',
+                            name: '多选框',
+                        },
+                        {
+                            type: 'switch',
+                            name: '开关',
+                        },
+                        {
+                            type: 'upload',
+                            name: '上传文件',
+                        },
+                    ],
+                },
+                rules:{},
+                options:{},
+            },
+            mounted: function(){
+                this.getOptions();
+            },
+            methods:{
+                isObject: function(obj){
+                    return Object.prototype.toString.call(obj) === '[object Object]'
+                },
+                getOptions: function(){
+                    let that=this;
+
+                },
+                submitSiteInfo: function (){
+                    let that=this;
+                    this.$refs.form.validate((valid) => {
+                        if (valid) {
+                            that.loading=true;
+                            http.post('/admin/CurdMaker/createFromForm',{form:this.form,type:'form'},function(data){
+                                showMsg(data.msg);
+                            }).then(
+              function (response) {
+                                    that.loading=false
+                                }
+                            )
+                        }
+                    })
+
+
+
+                }
+
+            }
+        })
+
+
+
+    </script>
+
+
+
+</body>
+</html>

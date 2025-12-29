@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>操作日志</title>
+    <script src="/static/common/js/vue/2.7.14/vue.js"></script>
+    <script src="/static/adminStatic/js/common/common.js"></script>
+    <link rel="stylesheet" href="/static/adminStatic/css/common/common.css">
+
+</head>
+<body>
+    <el-container id="app" v-cloak style="height: 100%">
+        <el-main>
+            <el-card class="box-card" shadow="never">
+                <div slot="header" class="clearfix">
+                    <span>操作日志</span>
+
+                </div>
+
+                <div class="tableToolBar">
+                <span>
+                    <span class="label">创建日期</span>
+                    <span>
+                        <el-date-picker
+                                size="mini"
+                                v-model="search.create_time"
+                                value-format="yyyy/MM/dd"
+                                type="daterange"
+                                range-separator="至"
+                                start-placeholder="开始日期"
+                                end-placeholder="结束日期">
+                        </el-date-picker>
+                    </span>
+                    <span class="label">关键字</span>
+                    <span>
+                        <el-input size="mini" style="width: 120px;" v-model="search.keyword" placeholder="输入关键字搜索" @keyup.enter.native="searchInfo"/>
+                    </span>
+                    <span>
+                        <el-button size="mini" type="primary" plain @click="searchInfo">搜索</el-button>
+                    </span>
+                </span>
+
+                    <span style="float: right;">
+                    <span>
+                        <el-popconfirm title="确定清空吗？" @confirm="emptyActionLog">
+                            <el-button size="mini" type="primary" slot="reference">清空日志</el-button>
+                        </el-popconfirm>
+                    </span>
+                </span>
+
+                </div>
+
+
+                <div id="table">
+
+                    <el-table
+                            ref="table"
+                            v-loading="loading.table"
+                            :max-height="maxHeight"
+                            :data="tableData"
+                            :cell-style="{padding: '8px 0'}"
+                            style="margin-bottom: 20px;"
+                            row-key="id"
+                            border
+                            :tree-props="{children: 'children', hasChildren: 'hasChildren2'}">
+
+                        <el-table-column prop="id" label="ID" width="100" align="center" show-overflow-tooltip></el-table-column>
+                        <el-table-column prop="site_id" label="站点ID" width="100" align="center" show-overflow-tooltip></el-table-column>
+                        <el-table-column prop="user_id" label="用户ID" width="100" align="center" show-overflow-tooltip></el-table-column>
+                        <el-table-column prop="module" label="模块" width="100" align="center" show-overflow-tooltip></el-table-column>
+                        <el-table-column prop="controller" label="控制器" width="100" align="center" show-overflow-tooltip></el-table-column>
+                        <el-table-column prop="action" label="方法" width="150" align="center" show-overflow-tooltip></el-table-column>
+                        <el-table-column prop="action_name" label="名称" width="150" align="center" show-overflow-tooltip></el-table-column>
+                        <el-table-column prop="url" label="URL" width="300" align="center" show-overflow-tooltip></el-table-column>
+                        <el-table-column prop="method" label="方式" width="80" align="center" show-overflow-tooltip></el-table-column>
+                        <el-table-column prop="ip" label="IP" width="150" align="center" show-overflow-tooltip></el-table-column>
+                        <el-table-column prop="data" label="数据" width="150" align="center" show-overflow-tooltip></el-table-column>
+                        <el-table-column prop="browser" label="浏览器" width="100" align="center" show-overflow-tooltip></el-table-column>
+                        <el-table-column prop="user_agent" label="UA" width="100" align="center" show-overflow-tooltip></el-table-column>
+                        <el-table-column prop="note" label="备注" width="100" align="center" show-overflow-tooltip></el-table-column>
+                        <el-table-column prop="datetime" label="操作时间" width="200" align="center" show-overflow-tooltip></el-table-column>
+
+                    </el-table>
+
+                    <el-pagination
+                            background
+                            hide-on-single-page
+                            :page-size="pagination.pageSize"
+                            :current-page.sync="pagination.currentPage"
+                            @current-change="getList"
+                            layout="prev, pager, next"
+                            :total="pagination.total">
+                    </el-pagination>
+
+                </div>
+
+            </el-card>
+
+        </el-main>
+
+
+    </el-container>
+
+
+    <script>
+
+        var app=new Vue({
+            el: '#app',
+            data: {
+                config: config,
+                loading: {
+                    table: true,
+                },
+                search:{},
+                tableData: [],
+                pagination: {
+                    total: 0,
+                    currentPage: 1,
+                    pageSize: 20
+                },
+                maxHeight:parent.document.getElementById('LAY_app_body').clientHeight-207
+            },
+            mounted: function(){
+                this.getList();
+            },
+            methods:{
+                searchInfo: function(){
+                    this.pagination.currentPage=1;
+                    this.getList(1);
+                },
+                getList: function (page=1){
+                    let that=this;
+                    that.loading.table=true;
+                    that.tableData=[];
+                    http.post('/admin/System/getActionLog',{search:this.search,pagination:{page: page, limit: that.pagination.pageSize}},function (res) {
+                        that.tableData=res.data.rows;
+                        that.pagination.total=res.data.total;
+                        that.loading.table=false;
+                    })
+                },
+                emptyActionLog: function (page=1,isSearch=0){
+                    let that=this;
+                    that.loading.table=true;
+                    http.get('/admin/System/emptyActionLog',{},function (res) {
+                        that.tableData=[];
+                        showMsg('操作成功');
+                    }).then(
+                        function(response){
+                            that.pagination.currentPage=1;
+                            that.getList();
+                            that.loading.table=false
+                        }
+                    )
+                },
+
+
+            }
+        })
+
+
+
+    </script>
+
+
+
+</body>
+</html>

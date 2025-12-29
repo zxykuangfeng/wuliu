@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>站点配置</title>
+    <script src="/static/common/js/vue/2.7.14/vue.js"></script>
+    <script src="/static/adminStatic/js/common/common.js"></script>
+    <link rel="stylesheet" href="/static/adminStatic/css/common/common.css">
+
+    <style>
+
+    </style>
+
+</head>
+<body>
+<el-container id="app" v-cloak>
+    <el-main>
+        <el-card class="box-card" shadow="never">
+            <div slot="header" class="clearfix">
+                <span>站点配置</span>
+            </div>
+
+            <div id="main">
+
+                <el-form :model="form" ref="form" label-width="90px" style="width: 500px;" v-loading="loading">
+                    <el-form-item label="网站名称">
+                        <el-input v-model="form.name" autocomplete="off"></el-input>
+                    </el-form-item>
+                    <el-form-item label="API域名">
+                        <span style="width: 40%;display: inline-block;">
+                            <el-select v-model="form.protocol_api">
+                            <el-option
+                                    v-for="item in [{'value':1,'label':'http://'},{'value':2,'label':'https://'},{'value':3,'label':'http:// 或 https://'}]"
+                                    :key="item.value"
+                                    :label="item.label"
+                                    :value="item.value">
+                            </el-option>
+                        </el-select>
+                        </span>
+                        <span style="width: 59%;display: inline-block;">
+                            <el-input v-model="form.domain_api" autocomplete="off"></el-input>
+                        </span>
+                    </el-form-item>
+
+                    <el-form-item label="前端域名">
+                        <!--提交时后台要检测是否重复-->
+                        <span style="width: 40%;display: inline-block;">
+                            <el-select v-model="form.protocol_page">
+                            <el-option
+                                    v-for="item in [{'value':1,'label':'http://'},{'value':2,'label':'https://'},{'value':3,'label':'http:// 或 https://'}]"
+                                    :key="item.value"
+                                    :label="item.label"
+                                    :value="item.value">
+                            </el-option>
+                        </el-select>
+                        </span>
+                        <span style="width: 59%;display: inline-block;">
+                            <el-input v-model="form.domain_page" autocomplete="off"></el-input>
+                        </span>
+                    </el-form-item>
+
+                    <el-form-item label="通信密钥">
+                        <el-input v-model="form.siteSecret" autocomplete="off"></el-input>
+                    </el-form-item>
+                    <el-form-item label="网站标题">
+                        <el-input v-model="form.title" autocomplete="off"></el-input>
+                    </el-form-item>
+                    <el-form-item label="网站关键词">
+                        <el-input v-model="form.keyword" autocomplete="off"></el-input>
+                    </el-form-item>
+                    <el-form-item label="网站版权">
+                        <el-input v-model="form.copyright" autocomplete="off" placeholder="格式:网站主体 | ICP备案号"></el-input>
+                    </el-form-item>
+                    <el-form-item label="网站描述">
+                        <el-input v-model="form.description" type="textarea" autocomplete="off"></el-input>
+                    </el-form-item>
+                    <el-form-item label="网站图标">
+                        <el-input v-model="form.logo" autocomplete="off" v-show="false"></el-input>
+
+                        <el-upload
+                                ref="upload"
+                                class="uploader uploader_image"
+                                list-type="picture-card"
+                                :action="uploadUrl"
+                                :multiple="false"
+                                :headers="uploadHeaders"
+                                :data="{cid: 2}"
+                                accept=".jpg,.jpge,.png,.bmp"
+                                :limit="1"
+                                :file-list="fileList"
+                                :before-upload="uploadBefore"
+                                :on-success="uploadSuccess"
+                                :on-remove="removeLogo">
+                            <!--                                <img v-if="logoUrl" :src="logoUrl" class="avatar">-->
+                            <i class="el-icon-plus avatar-uploader-icon"></i>
+                        </el-upload>
+                    </el-form-item>
+
+
+
+                    <el-form-item>
+                        <el-button type="primary" @click="submitSiteInfo">保存</el-button>
+                    </el-form-item>
+
+                </el-form>
+
+
+
+
+            </div>
+
+        </el-card>
+
+    </el-main>
+
+
+</el-container>
+
+
+<script>
+
+    var app=new Vue({
+        el: '#app',
+        data: {
+            loading: true,
+            token: localStorage.getItem('token'),
+            uploadUrl: config.apiBaseUrl + '/admin/Upload/uploadFileAjax',
+            logoUrl: '',
+            form: {},
+            rules: {},
+            uploadHeaders:{token:getToken()},
+            fileList: []
+        },
+        mounted: function(){
+            this.getSiteInfo();
+        },
+        methods:{
+            uploadBefore: function(file){
+                this.uploadHeaders.token=getToken();
+                this.loading=true;
+            },
+            uploadSuccess: function (response, file, fileList){
+                this.loading=false;
+                if (response.code==200){
+                    this.form.logo=response.data.url;
+                    this.logoUrl=config.apiBaseUrl+response.data.url;
+                }else if(response.code==500){
+                    refreshToken({resendRequest:false});
+                    this.$refs.upload.clearFiles();
+                    showMsg({message: 'token已刷新，请重新上传',type: 'error',duration: 5000});
+                }else{
+                    showMsg(response.msg,'error');
+                }
+            },
+            getSiteInfo: function(){
+                let that=this;
+                http.post('/admin/System/getSiteInfo',this.form,function(data){
+                    that.form=data.data;
+                    if (that.form.logo!=undefined && that.form.logo.length>0){
+                        that.logoUrl=config.apiBaseUrl+that.form.logo;
+                        that.fileList.push({name:that.logoUrl,url:that.logoUrl})
+                    }
+                    that.loading=false;
+                })
+            },
+            submitSiteInfo: function (){
+                let that=this;
+                that.loading=true;
+                http.post('/admin/System/saveSiteInfo',this.form,function(data){
+                    showMsg(data.msg);
+                    parent.app.getMenu();
+                }).then(function(){
+                    that.loading=false;
+                })
+            },
+            removeLogo: function () {
+                this.logoUrl='';
+                this.form.logo='';
+            }
+
+        }
+    })
+
+
+
+</script>
+
+
+
+</body>
+</html>

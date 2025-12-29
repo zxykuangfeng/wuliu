@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>控制台</title>
+    <script src="/static/adminStatic/js/common/common.js"></script>
+</head>
+<style>
+    #app{
+        height: calc(100vh );
+        background: url("/static/common/img/bg.jpg") no-repeat;
+        background-size:cover ;
+    }
+    .cardbox{
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        width: 80%;
+        margin: 0 auto;
+    }
+    .card{
+        width: 25vw;
+        height: 25vw;
+        border-radius: 20px;
+        background: linear-gradient(45deg,#004babd1,#6fc5d8d1);
+        cursor: pointer;
+    }
+    .card:nth-child(2){
+        background: linear-gradient(45deg,#4fcfb0d1,#12a2bbd1);
+    }
+    .imgbox{
+        text-align: center;
+    }
+    .imgbox img{
+        width: 15vw;
+        margin-top: -144px
+    }
+    .title{
+        text-align: center;
+        font-weight: bold;
+        font-size: 32px;
+        color: #fff;
+        letter-spacing: 2px;
+        margin-top: -30px;
+    }
+    .tags{
+        display: flex;
+        align-items: center;
+        margin-top: 5vw;
+        padding: 0 5%;
+    }
+    .tags .tagsitem{
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        flex: 1;
+        font-size: 14px;
+    }
+    .tags .tagsitem p{
+        margin: 0;
+    }
+    .tags .tagsitem .num{
+        font-size: 24px;
+        font-weight: bold;
+        margin-bottom: 10px;
+    }
+    .el-container{
+        flex-direction: column;
+    }
+    .top_title{
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 140px;
+        padding: 10px 0;
+        font-size: 30px;
+        background: url("/static/common/img/line.png") no-repeat;
+        background-size: 100%;
+        background-position: bottom;
+        position: relative;
+        font-weight: bold;
+    }
+    .top img{
+        width: 100px;
+    }
+    .top{
+
+    }
+    .top a{
+        position: absolute;
+        color: #fff;
+        font-weight: bold;
+        font-size: 18px;
+        right: 10px;
+        bottom: 5px;
+        text-decoration: none;
+    }
+    .footer{
+        position: fixed;
+        bottom: 0;
+        width: 100%;
+        padding: 10px 0;
+        text-align: center;
+        color: #fff;
+        font-size: 15px;
+        box-sizing: border-box;
+    }
+    body{
+        margin: 0;
+    }
+</style>
+<body>
+<el-container id="app" v-cloak>
+    <div class="top">
+        <div class="top_title">
+            <img src="/static/common/img/ga.png" alt="">
+            盐城市公安局盐都分局重点事项督办系统
+            <a href="/admin/admin.html" target="_blank">进入系统</a>
+        </div>
+    </div>
+       <div class="cardbox">
+           <div class="card" @click="toPage('psjb')">
+               <div class="imgbox">
+                   <img src="/static/common/img/more.png" alt="">
+               </div>
+               <div class="title">
+                   领导批示交办
+               </div>
+               <div class="tags">
+                   <div class="tagsitem">
+                       <p class="num">{{psjb.wqs || 0}}</p>
+                       <p>未签收</p>
+                   </div>
+                   <div class="tagsitem">
+                       <p class="num">{{psjb.blz || 0}}</p>
+                       <p>办理中</p>
+                   </div>
+                   <div class="tagsitem">
+                       <p class="num">{{psjb.dsh || 0}}</p>
+                       <p>待审核</p>
+                   </div>
+                   <div class="tagsitem">
+                       <p class="num">{{psjb.zj || 0}}</p>
+                       <p>总计</p>
+                   </div>
+               </div>
+           </div>
+           <div class="card" @click="toPage('zdgz')">
+               <div class="imgbox">
+                   <img src="/static/common/img/yunduan.png" alt="">
+               </div>
+               <div class="title">
+                   重点工作交办
+               </div>
+               <div class="tags">
+                   <div class="tagsitem">
+                       <p class="num">{{zdgz.wqs || 0}}</p>
+                       <p>未签收</p>
+                   </div>
+                   <div class="tagsitem">
+                       <p class="num">{{zdgz.blz || 0}}</p>
+                       <p>办理中</p>
+                   </div>
+                   <div class="tagsitem">
+                       <p class="num">{{zdgz.dsh || 0}}</p>
+                       <p>待审核</p>
+                   </div>
+                   <div class="tagsitem">
+                       <p class="num">{{zdgz.zj || 0}}</p>
+                       <p>总计</p>
+                   </div>
+               </div>
+           </div>
+       </div>
+        <div class="footer">
+            版权所有@盐城市公安局盐都分局
+        </div>
+
+</el-container>
+
+
+<script>
+
+    var app=new Vue({
+        el: '#app',
+        data: {
+            lsData:ls.data,
+            psjb:{},
+            zdgz:{}
+        },
+        mounted: function(){
+            this.getContIndex()
+            // setTimeout("app.notice();",1000);
+        },
+        methods:{
+            toPage(type){
+                window.open('/admin/admin.html?type='+type)
+            },
+            getContIndex(){
+              var _this = this
+              http.get('/admin/PublicApi/tj',{},function (res) {
+                  if(res.code == 200){
+                      _this.psjb = res.data.psjb
+                      _this.zdgz = res.data.zdgz
+                  }
+              })
+            },
+            notice: function() {
+                this.$notify({
+                    title: '欢迎使用',
+                    message: '欢迎使用',
+                    position: 'bottom-right'
+                });
+            }
+
+        }
+    })
+
+
+
+</script>
+
+
+
+</body>
+</html>

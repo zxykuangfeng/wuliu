@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Vue3 + Vant4</title>
+  <script src="../../static/common/js/vue/3.2.47/vue.global.js"></script>
+    <link rel="stylesheet" href="../../static/common/ui/vant/v4/index.css">
+    <script src="../../static/common/ui/vant/v4/touch-emulator.js"></script>
+    <script src="../../static/common/ui/vant/v4/vant.js"></script>
+
+</head>
+<body>
+<div id="app" data-no-touch-simulate style="margin-left: 10px;">
+    <p>
+        <van-button @click="msg1(message)">{{ message }}</van-button>
+    </p>
+    <p>
+        <van-button @click="msg2(name)">{{ name }}</van-button>
+    </p>
+</div>
+<script>
+    const App = {
+        data() {
+            return {
+                message: "Vant4",
+            };
+        },
+        methods:{
+            msg1(text){
+                // this.$message({message:text+'1 - by this.$message'})
+                vant.showNotify(text+'1 - by vant.showToast');
+            }
+        },
+        setup(){
+            const name=Vue.ref('哈喽');
+            const name2=Vue.reactive({
+                name:'哈哈哈'
+            });
+
+            function msg2(text){
+                vant.showNotify({
+                    message: text+'2 - by vant.showToast',
+                    type: 'primary'
+                });
+            }
+
+            return {
+                name,
+                msg2
+            }
+        }
+
+
+    };
+    const app = Vue.createApp(App);
+    app.use(vant);
+    app.mount("#app");
+
+
+
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>跳转中...</title>
+    <script src="/static/adminStatic/js/common/common.js"></script>
+    <script src="/static/common/js/vue/2.7.14/vue.js"></script>
+
+
+</head>
+<body>
+
+    <div id="app_div" v-loading.fullscreen.lock="loading"></div>
+
+<script>
+    var app={};
+    window.onload=function () {
+        app = new Vue({
+            el: '#app_div',
+            data: {
+                loading: true,
+            },
+            mounted: function(){
+                this.checkToken();
+            },
+            methods: {
+                checkToken: function () {
+                    http.get('/admin/login/checkToken',{},function(data){
+                        if (data.code!==200){
+                            location.href='login.html';
+                        }else{
+                            location.href='admin.html';
+                        }
+                    })
+                }
+            }
+        });
+    }
+
+
+
+
+
+
+</script>
+</body>
+</html>

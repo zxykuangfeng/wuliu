@@ -1,0 +1,31 @@
+[配置]
+后端 .env 需要配置 数据库、跨域域名
+前端 配置文件 ，复制对应应用下的静态文件进行修改 config.js/common.js ，如 static/adminStatic/js/common/config.js.tpl 复制改成 config.js
+
+[使用]
+1、配置短信模板预设参数
+app\common\functions.php -> sendSms()
+app\common\controller\Alibaba.php -> sms_sendSMS()
+
+2、如果跨域，不要用session，防止被谷歌内核安全协议禁掉跨域cookie
+
+3、在localStorage不稳定的环境里，可以把token存在cookie里，发送请求前读取cookie加到协议头里。
+注意：Chrome只支持在线网站的cookie的读写操作，对本地html的cookie操作是禁止的。config.js中saveTokenToCookie需要设置为false
+
+4、目前使用到的模块是admin、wx，api和index内控制器不是拿来即用，需要参考wx模块，test是测试代码用的。
+
+5、saas模式使用模型“全局查询范围”进行站点分离，在用模型执行保存更新的操作前先用find一下定位记录，不然操作的不是模型方法。
+
+6、验证码正常有过期的缓存文件，默认以五百分之一的概率清空对应的缓存池
+
+7、localStorage 操作已被封装好，全局变量'ls'对象，方便调用数据。 ls.set(),ls.get(),ls.del(),ls.clear(),ls.data ,其中ls.data实时更新
+
+8、目前上传接口不支持多文件上传
+
+9、命名不要使用连续的大写英文，比如：ViewDNS.php，模型进行关联时默认会解析成View_d_n_s
+
+10、如果windows下使用WorkerMan报错缺少函数，最好升级WorkerMan版本，或者安装"workerman/workerman-for-win"拓展，autoload_static.php中的Workerman命名空间下要添加"1 => __DIR__ . '/..' . '/workerman/workerman-for-win',"，"\vendor\workerman\workerman"需要改个名称。或者直接在autoload_static.php中添加第二个目录后注释掉第一个workerman目录。
+
+[数据库字段说明]
+1、site_id:站点id
+2、uid:创建者id

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>微信配置</title>
+    <script src="/static/common/js/vue/2.7.14/vue.js"></script>
+    <script src="/static/adminStatic/js/common/common.js"></script>
+    <link rel="stylesheet" href="/static/adminStatic/css/common/common.css">
+    <style>
+        .el-divider {
+            background-color: #409effad;
+        }
+    </style>
+</head>
+<body>
+<el-container id="app" v-cloak>
+    <el-main>
+        <el-card class="box-card" shadow="never">
+            <div slot="header" class="clearfix">
+                <span>其它配置</span>
+            </div>
+
+            <div id="main">
+
+                <el-form :model="form" ref="form" v-loading="loading" label-width="180px" style="width: 600px;">
+                    <el-form-item label="公众号appid">
+                        <el-input v-model="form.wx_appid" autocomplete="off"></el-input>
+                    </el-form-item>
+                    <el-form-item label="公众号appSecret">
+                        <el-input v-model="form.wx_appSecret" autocomplete="off"></el-input>
+                    </el-form-item>
+                    <el-form-item label="公众号token">
+                        <el-input v-model="form.wx_token" autocomplete="off"></el-input>
+                    </el-form-item>
+                    <el-form-item label="公众号消息体签名">
+                        <el-input v-model="form.wx_encodingAESKey" autocomplete="off"></el-input>
+                    </el-form-item>
+                    <el-form-item label="支付商户id">
+                        <el-input v-model="form.wx_pay_id" autocomplete="off"></el-input>
+                    </el-form-item>
+                    <el-form-item label="支付密钥key">
+                        <el-input v-model="form.wx_pay_key" autocomplete="off"></el-input>
+                    </el-form-item>
+                    <el-form-item label="支付证书cer所在目录">
+                        <el-input v-model="form.wx_pay_cert_path" autocomplete="off"></el-input>
+                    </el-form-item>
+                    <el-form-item label="支付证书key所在目录">
+                        <el-input v-model="form.wx_pay_key_path" autocomplete="off"></el-input>
+                    </el-form-item>
+                    <el-form-item label="sdk缓存目录" v-if="lsData.user.site_id==1">
+                        <el-input v-model="form.wx_cache_path" autocomplete="off"></el-input>
+                    </el-form-item>
+                    <el-divider></el-divider>
+                    <el-form-item label="小程序appid">
+                        <el-input v-model="form.wxapp_appid" autocomplete="off"></el-input>
+                    </el-form-item>
+                    <el-form-item label="小程序appSecret">
+                        <el-input v-model="form.wxapp_appSecret" autocomplete="off"></el-input>
+                    </el-form-item>
+                    <el-form-item label="sdk缓存目录" v-if="lsData.user.site_id==1">
+                        <el-input v-model="form.wxapp_cache_path" autocomplete="off"></el-input>
+                    </el-form-item>
+                    <el-divider></el-divider>
+                    <el-form-item label="阿里云accesskeyId">
+                        <el-input v-model="form.aliyun_accessKeyId" autocomplete="off"></el-input>
+                    </el-form-item>
+                    <el-form-item label="阿里云accesskeySecret">
+                        <el-input v-model="form.aliyun_accessKeySecret" autocomplete="off"></el-input>
+                    </el-form-item>
+                    <el-divider></el-divider>
+                    <el-form-item label="操作日志">
+                        <el-switch v-model="form.visitlog" :active-value="1" :inactive-value="0"></el-switch>
+                    </el-form-item>
+                    <el-form-item label="登录验证码">
+                        <el-switch v-model="form.captcha" :active-value="1" :inactive-value="0"></el-switch>
+                        <span v-show="false">1、不建议开启，新版的浏览器会禁止跨域携带cookie，每个请求都会生成不同的sessionid。</span>
+                        <span v-show="false">2、现已更换为其它验证码生成类，配合缓存实现验证</span>
+                    </el-form-item>
+
+
+
+                    <el-form-item>
+                        <el-button type="primary" @click="submitWxInfo">保存</el-button>
+                    </el-form-item>
+
+                </el-form>
+
+
+
+
+            </div>
+
+        </el-card>
+
+    </el-main>
+
+
+</el-container>
+
+
+<script>
+
+    var app=new Vue({
+        el: '#app',
+        data: {
+            loading: true,
+            form: {
+
+            },
+            state: {
+
+            },
+            rules:{},
+            lsData:ls.data
+        },
+        mounted: function(){
+            this.getWxInfo();
+        },
+        watch:{
+        },
+        methods:{
+            getWxInfo: function(){
+                let that=this;
+                http.post('/admin/System/getOtherInfo',this.form,function(data){
+                    that.form=data.data;
+                    that.loading=false;
+                })
+            },
+            submitWxInfo: function (){
+                let that=this;
+                that.loading=true;
+                http.post('/admin/System/saveSiteInfo',that.form,function(data){
+                    showMsg(data.msg);
+                    that.loading=false;
+                })
+
+            }
+
+        }
+    })
+
+
+
+</script>
+
+
+
+</body>
+</html>

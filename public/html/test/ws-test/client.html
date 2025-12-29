@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="maximum-scale=1.0,minimum-scale=1.0,user-scalable=0,width=device-width,initial-scale=1.0"/>
+    <title>ws-test-client</title>
+    <script src="/static/common/js/phaser/phaser.js"></script>
+    <script src="/static/common/js/jquery-3.2.1.js"></script>
+    <script src="/static/common/js/vue/2.7.14/vue.js"></script>
+    <script src="/static/adminStatic/js/utils/localStorageManager.js"></script>
+
+    <script src="res/js/ws.js"></script>
+    <script src="res/js/game-main.js"></script>
+    <script src="res/js/control.js"></script>
+    <script src="res/js/game-message.js"></script>
+
+    <style>
+        html,body{
+            padding:5px;
+            margin:0px;
+        }
+    </style>
+
+</head>
+<body>
+
+    <div id="vueApp">
+        用户:{{user.uid}}
+        <br>
+        <input type="text" property="名称" id="name">
+        <button onclick="Game.action.join()">join</button>
+        <div onmouseup="mG.sceneL['map1'].control_move_direction='';">
+            <button onmousedown="control_move_start('w')" onmouseup="mG.sceneL['map1'].control_move_direction='';">w</button>
+            <button onmousedown="control_move_start('s')" onmouseup="mG.sceneL['map1'].control_move_direction='';">s</button>
+            <button onmousedown="control_move_start('a')" onmouseup="mG.sceneL['map1'].control_move_direction='';">a</button>
+            <button onmousedown="control_move_start('d')" onmouseup="mG.sceneL['map1'].control_move_direction='';">d</button>
+        </div>
+
+
+
+        <div :id="user.uid" v-for="user in userList" style="width: 50px;height: 50px;background: #F4E2C9;position: absolute;top: 300px;left: 100px;">
+            {{user.uid}}
+        </div>
+
+    </div>
+
+    <script>
+    var ls=localStorageManager();
+
+    wsClient.init({
+        url:'ws://118.31.244.82:3260',
+        heartbeat_time: 30000,
+        onopen: (msg, data) => {
+            console.log(msg, data)
+        },
+        onmessage: (message) => {
+            if(!message.data.action){
+                console.log('未知的操作命令');
+                return;
+            }
+            console.log(message.data);
+            if(message.actionType=='data'){
+                Game.actionBack[message.data.action](message.data);
+            }
+            if(message.actionType=='mass'){
+                Game.mass[message.data.action](message.data);
+            }
+
+        },
+        onclose: (data) => {
+            console.log(data)
+        }
+    });
+
+
+
+
+
+    // VUE
+    var app=new Vue({
+        el:'#vueApp',
+        data:{
+            ls:ls,
+            my:{scene:{}},
+            user:{},
+            userList:[],
+
+        },
+        mounted(){
+            ls.del('gameUser');
+        },
+        methods:{
+            createUserElement(user){
+                // this.userList.push(user)
+
+
+            }
+        }
+    });
+
+
+
+
+
+</script>
+
+
+</body>
+</html>

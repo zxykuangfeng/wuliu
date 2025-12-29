@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+    <script src="/static/adminStatic/js/common/common.js"></script>
+    <style>
+        .bs-sysMsg {
+            position: relative;
+            display: flex;
+            width: 100%;
+            padding: 8px 12px;
+            margin-bottom: 10px;
+            border-radius: 2px;
+            color: #e6a23c;
+            background-color: #fdf6ec;
+            overflow: hidden;
+            opacity: 1;
+            align-items: center;
+            transition: opacity .2s;
+        }
+        .bs-sysMsg .msg__content {
+            display: table-cell;
+            padding: 0 8px;
+            width: 100%;
+            line-height: 50px;
+        }
+        .bs-sysMsg .msg__content a.item {
+            color: #e6a23c;
+            font-size: 14px;
+            opacity: 0.75;
+        }
+        /*.bs-sysMsg .msg__content a.item:hover{text-decoration: none;}*/
+        .bs-sysMsg .msg__content a.item{text-decoration: none;}
+    </style>
+</head>
+<body>
+<span id="app">
+
+</span>
+</body>
+<script>
+    var app=new Vue({
+        el: '#app',
+        data: {
+            lsData:ls.data,
+            systemMsg: []
+        },
+        mounted: function(){
+            //this.getYl()
+            // setTimeout("app.notice();",1000);
+        },
+        methods:{
+            getYl:function(){
+                let that = this
+                http.get('/admin/qzyl/getYl',{},function (res) {
+                    that.systemMsg = res.data
+                })
+            }
+        }
+    })
+</script>
+</html>

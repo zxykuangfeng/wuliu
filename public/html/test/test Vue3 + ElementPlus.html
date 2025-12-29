@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Vue3 + ElementPlus</title>
+  <script src="../../static/common/js/vue/3.2.47/vue.global.js"></script>
+  <link rel="stylesheet" href="../../static/common/ui/element-plus/2.3.2/index.css">
+  <script src="../../static/common/ui/element-plus/2.3.2/index.full.js"></script>
+
+</head>
+<body>
+<div id="app">
+    <el-button @click="msg1(message)">{{ message }}</el-button>
+    <el-button @click="msg2(name)">{{ name }}</el-button>
+</div>
+<script>
+    const App = {
+        data() {
+            return {
+                message: "Hello Element Plus",
+            };
+        },
+        methods:{
+            msg1(text){
+                this.$message({message:text+'1 - by this.$message'})
+                ElementPlus.ElMessage({message:text+'1 - by ElementPlus.ElMessage'})
+            }
+        },
+        setup(){
+            const name=Vue.ref('哈喽');
+            const name2=Vue.reactive({
+                name:'哈哈哈'
+            });
+
+            const {proxy}=Vue.getCurrentInstance();
+
+            function msg2(text){
+                ElementPlus.ElMessage({message:text+'2 - by ElementPlus.ElMessage'})
+                proxy.$message({message:text+'2 - by Vue.getCurrentInstance().proxy.$message'})
+            }
+
+            return {
+                name,
+                msg2
+            }
+        }
+
+
+    };
+    const app = Vue.createApp(App);
+    app.use(ElementPlus);
+    app.mount("#app");
+
+
+
+</script>
+</body>
+</html>

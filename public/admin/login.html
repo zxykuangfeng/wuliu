@@ -1,0 +1,300 @@
+<!doctype html>
+<!DOCTYPE html><html><head><meta charset="utf-8">
+
+    <title>登陆</title>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta http-equiv="Access-Control-Allow-Origin" content="*">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="format-detection" content="telephone=no">
+    <link rel="stylesheet" href="/static/common/ui/layuiadmin/layuiadmin/layui/css/layui.css" media="all">
+    <link rel="stylesheet" href="/static/adminStatic/css/login.css" media="all">
+    <link rel="shortcut icon" href="/favicon.ico"/>
+    <link rel="bookmark" href="/favicon.ico"/>
+    <script>
+        if(!window.localStorage){
+            console.log("浏览器不支持localstorage,请升级当前浏览器或使用360浏览器、谷歌浏览器");
+            alert("浏览器不支持localstorage,请升级当前浏览器或使用360浏览器、谷歌浏览器");
+        }
+    </script>
+    <link rel="stylesheet" href="/static/adminStatic/css/common/common.css">
+    <script src="/static/adminStatic/js/common/common.js"></script>
+    <script src="/static/common/js/vue/2.7.14/vue.js"></script>
+    <link rel="stylesheet" href="../static/common/ui/element-ui/2.15.13/index.css">
+    <script src="../static/common/ui/element-ui/2.15.13/index.js"></script>
+    <script src="../static/common/js/aes256/aes256.js"></script>
+    <script src="../static/common/js/aes256/aes.js"></script>
+
+    <!--[if lt IE 9]>
+    <script src="/static/common/js/html5shiv.min.js"></script>
+    <script src="/static/common/js/respond.min.js"></script>
+    <![endif]-->
+</head>
+<style>
+    .login-main .login-top{
+        line-height: 50px;
+        padding: 0 12%;
+        padding-top: 20px;
+    }
+    body{
+        background: url("/static/common/img/loginbg.jpg") no-repeat;
+        background-size: 100% 100%;
+    }
+    .login-main .login-top{
+        background: transparent;
+    }
+    .login-title{
+        text-align: center;
+        font-size: 30px;
+        color: #fff;
+        font-weight: bold;
+    }
+    .login-title img{
+        width: 100px;
+    }
+    .main-body{
+        position: relative;
+        transform: translate(0,0);
+        top: 0;
+        left: 0;
+    }
+    #app{
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+    .login-main .login-bottom {
+        width: 428px;
+        background: #ffffff80;
+        border-radius: 12px;
+        padding: 30px 0;
+        margin-top: 40px;
+    }
+    .login-main .login-bottom .center .item input{
+        height: 35px;
+        border-radius: 5px;
+        margin-left: 60px;
+        padding-left: 5px;
+    }
+    .login-main .login-bottom .center .item span{
+        color: #fff;
+        font-weight: bold;
+        font-size: 17px;
+    }
+    .login-main .login-bottom .center .item{
+        display: flex;
+        align-items: center;
+        padding-bottom: 10px;
+    }
+    .login-main .login-bottom .center,.login-main .login-bottom .center .item{
+        width: 320px;
+    }
+</style>
+<body>
+<div id="app" v-loading.fullscreen.lock="loading" style="height: 100vh;">
+    <div class="login-title">
+        <img src="" alt="" id="siteLogo">
+        <span id="siteName"></span>
+    </div>
+    <div class="main-body">
+        <div class="login-main">
+
+<!--            <div class="login-top">-->
+<!--                <span id="siteName"></span>-->
+<!--&lt;!&ndash;                <span class="bg1"></span>&ndash;&gt;-->
+<!--&lt;!&ndash;                <span class="bg2"></span>&ndash;&gt;-->
+<!--            </div>-->
+            <form class="layui-form login-bottom">
+                <div class="center">
+                    <div class="item">
+                        <span>用户名：</span>
+                        <input type="text" v-model="form.username" name="username" lay-verify="required|username" placeholder="请输入登录账号" maxlength="24">
+                    </div>
+
+                    <div class="item">
+                        <span>密 码：</span>
+                        <input type="password" v-model="form.password" name="password" lay-verify="required|pass" placeholder="请输入密码" maxlength="20" >
+                        <span class="bind-password icon icon-4"></span>
+                    </div>
+
+                    <div id="validatePanel" class="item" style="width: 137px;" v-if="needCaptcha">
+                        <span class="icon icon-verify"></span>
+                        <input type="text" v-model="form.captcha" :readonly="form.captcha_token?false:'readonly'" name="captcha" lay-verify="required|verify" placeholder="请输入验证码" maxlength="4">
+                        <span v-loading="loading_captcha" style="position:absolute;right:1px;cursor:pointer;width: 143px;height:47px;margin-top: -14px;">
+                            <img id="refreshCaptcha" class="validateImg" src="" @click="getCaptcha" v-show="showCaptcha" style="cursor: pointer;height: 45px;width: 140px;">
+                        </span>
+                    </div>
+
+                </div>
+                <div class="tip" style="display: none;">
+                    <span class="icon-nocheck"></span>
+                    <span class="login-tip">保持登录</span>
+                    <a href="javascript:" class="forget-password">忘记密码？</a>
+                </div>
+                <div class="layui-form-item" style="text-align:center; width:100%;height:100%;margin:0px;">
+                    <button class="login-btn" style="margin-top: 0px;" lay-submit="" lay-filter="loginsubmit">立即登录</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div class="footer">
+        ©版权所有 2021-<span id="year">{{ year }}</span> <span id="copyright"></span><span class="padding-5">|</span><a target="_blank" href="http://www.miitbeian.gov.cn" id="icp"></a>
+    </div>
+</div>
+<script src="/static/common/js/jquery-1.9.1.min.js"></script>
+<script src="/static/common/ui/layuiadmin/layuiadmin/layui/layui.js"></script>
+<script>
+
+    var app=new Vue({
+        el: '#app',
+        data:{
+            config: config,
+            loading: false,
+            form:{
+                username:'',
+                password:'',
+                captcha:'',
+                captcha_token:''
+            },
+            year:(new Date).getFullYear(),
+            showCaptcha:false,
+            needCaptcha: false,
+            noticeCaptchaExpired_timer:0,
+            loading_captcha:true
+        },
+        mounted: function(){
+            this.init();
+        },
+        methods:{
+            init: function () {
+                var that=this;
+                var domain=localStorage.getItem('domain');
+
+                layui.use(['form','jquery'], function () {
+                    var $ = layui.jquery,
+                        form = layui.form,
+                        layer = layui.layer;
+
+                    // 登录过期的时候，跳出ifram框架
+                    if (top.location != self.location) top.location = self.location;
+
+                    $('.bind-password').on('click', function () {
+                    debugger
+                        if ($(this).hasClass('icon-5')) {
+                            $(this).removeClass('icon-5');
+                            $("input[name='password']").attr('type', 'password');
+                        } else {
+                            $(this).addClass('icon-5');
+                            $("input[name='password']").attr('type', 'text');
+                        }
+                    });
+
+                    $('.icon-nocheck').on('click', function () {
+                        if ($(this).hasClass('icon-check')) {
+                            $(this).removeClass('icon-check');
+                        } else {
+                            $(this).addClass('icon-check');
+                        }
+                    });
+
+                    var form = layui.form;
+
+                    //自定义验证规则
+                    form.verify({
+                        username: function(value){
+                            if(value.length < 3){
+                                return '用户名至少得3个字符';
+                            }
+                        },
+                        pass: [/(.+){6,12}$/, '密码必须6到12位'],
+                        verify: function(value){
+                            if(!value){
+                                return '验证码不能为空';
+                            }
+                        }
+                    });
+
+                    http.post('admin/Login/getSiteInfo',{}, function(data){
+                        document.title=data.data.title;
+                        $('#siteName').html(data.data.name);
+                        $('#siteLogo').attr('src',data.data.logo)
+                        $('#year').html(data.data.year);
+                        $('#copyright').html(data.data.copyright.split('|')[0]);
+                        $('#icp').html(data.data.copyright.split('|')[1]);
+                        if (data.data.captcha==1){
+                            that.needCaptcha=true;
+                            that.getCaptcha();
+                        }
+
+                    });
+
+
+                    //监听提交
+                    form.on('submit(loginsubmit)', function(data){
+                        that.loading=true;
+                        let form=JSON.parse(JSON.stringify(that.form));
+                        form.username=aesEncrypt(form.username,'L0g1nSys');
+                        form.password=aesEncrypt(form.password,'L0g1nSys');
+                        http.post('/admin/Login/login',form,function(data){
+                            console.log(data);
+                            showMsg(data.msg);
+                            setToken(data.data.token.access_token);
+                            setRefreshToken(data.data.token.refresh_token);
+                            ls.set('sysSetting',data.data.sysSetting);
+                            ls.set('user',data.data.user);
+                            if(data.data.url){
+                                setTimeout(function () {
+                                    location.href = data.data.url;
+                                }, 1000);
+                            }else{
+                                // setTimeout(function () {
+                                //     location.href = 'admin.html';
+                                // }, 1000);
+                                window.open('./admin.html','_self')
+                            }
+                        }).then(function(result){
+                            that.loading=false;
+                            if (result.data.msg=='登录成功'){
+                                return;
+                            }
+                            if (that.needCaptcha==true){
+                                that.getCaptcha();
+                            }
+                        });
+
+                        return false;
+
+                    });
+
+                });
+            },
+            getCaptcha: function(){
+                let that=this;
+                that.form.captcha_token='';
+                that.form.captcha='';
+                that.loading_captcha=true;
+                clearTimeout(that.noticeCaptchaExpired_timer);
+                http.get('/admin/Login/captcha',{},function(data){
+                    that.showCaptcha=false;
+                    that.form.captcha_token=data.data.token;
+                    $('#refreshCaptcha').attr('src', 'data:image/jpeg;base64,'+data.data.img);
+                    that.noticeCaptchaExpired_timer=setTimeout('app.noticeCaptchaExpired()',60*1000);
+                    that.showCaptcha=true;
+                    that.loading_captcha=false;
+                })
+            },
+            noticeCaptchaExpired: function () {
+                let that=this;
+                that.form.captcha_token='';
+                that.form.captcha='';
+                $('#refreshCaptcha').attr('src', '/static/adminStatic/images/notice_expired.jpg');
+            }
+        }
+    });
+
+
+</script>
+
+</body></html>

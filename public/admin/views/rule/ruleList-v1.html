@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>权限管理</title>
+    <script src="/static/common/js/vue/2.7.14/vue.js"></script>
+    <script src="/static/adminStatic/js/common/common.js"></script>
+
+    <link rel="stylesheet" href="/static/adminStatic/css/common/common.css">
+
+</head>
+<body>
+<el-container id="app" v-cloak>
+    <el-main>
+        <el-card class="box-card" shadow="never">
+            <div slot="header" class="clearfix">
+                <span>权限列表</span>
+                <el-button v-if="hasActAuth('新增权限信息')" style="float: right;" size="mini" type="primary" @click="addFirstLevelRule">新增一级权限</el-button>
+            </div>
+            <div id="table">
+
+                <el-table
+                        v-loading="loading.table"
+                        :data="tableData"
+                        max-height="700"
+                        :cell-style="{padding: '8px 0'}"
+                        style="margin-bottom: 20px;"
+                        row-key="id"
+                        border
+                        highlight-current-row
+                        :tree-props="{children: 'children', hasChildren: 'hasChildren2'}">
+
+
+                    <el-table-column prop="name" label="名称" width="200"></el-table-column>
+                    <el-table-column prop="module" label="模块" width="100"></el-table-column>
+                    <el-table-column prop="controller" label="控制器" width="100"></el-table-column>
+                    <el-table-column prop="action" label="方法" width="150"></el-table-column>
+                    <el-table-column prop="act_name" label="操作名称" width="150" show-overflow-tooltip></el-table-column>
+                    <el-table-column prop="href" label="链接" width="200" align="center" show-overflow-tooltip></el-table-column>
+                    <el-table-column prop="id" label="ID" width="100" align="center"></el-table-column>
+                    <el-table-column prop="icon" label="图标" width="150" align="center" show-overflow-tooltip></el-table-column>
+                    <el-table-column prop="show" label="显示" width="80" align="center">
+                        <template slot-scope="scope">
+                            <el-tag type="success" v-if="scope.row.show>0">是</el-tag>
+                            <el-tag type="danger" v-if="scope.row.show==0">否</el-tag>
+                        </template>
+                    </el-table-column>
+                    <el-table-column prop="verify" label="验证" width="80" align="center">
+                        <template slot-scope="scope">
+                            <el-tag type="success" v-if="scope.row.verify>0">是</el-tag>
+                            <el-tag type="danger" v-if="scope.row.verify==0">否</el-tag>
+                        </template>
+                    </el-table-column>
+                    <el-table-column prop="sort" label="排序" width="80" align="center"></el-table-column>
+                    <el-table-column prop="level" label="层级" width="80" align="center"></el-table-column>
+                    <el-table-column prop="pid" label="上级ID" width="100" align="center"></el-table-column>
+                    <el-table-column prop="status" label="启用状态" width="100" align="center">
+                        <template slot-scope="scope">
+                            <el-switch
+                                    v-model="scope.row.status"
+                                    @change="changeStatus($event,scope.row.id)"
+                                    :active-value="1"
+                                    :inactive-value="0">
+                            </el-switch>
+                        </template>
+                    </el-table-column>
+
+                    <el-table-column label="操作" fixed="right" width="250" align="right">
+                        <template slot-scope="scope">
+                            <el-button v-if="scope.row.level<3" size="mini" @click="addChildRule(scope.$index, scope.row)">添加子级</el-button>
+                            <el-button size="mini" type="primary" @click="editRule(scope.$index, scope.row)">编辑</el-button>
+                            <el-popconfirm title="确定删除吗？" @confirm="deleteRule(scope.$index, scope.row)" style="margin-left: 10px;">
+                                <el-button slot="reference" size="mini" type="danger">删除</el-button>
+                            </el-popconfirm>
+
+                        </template>
+                    </el-table-column>
+                </el-table>
+
+            </div>
+
+
+            <div id="addOrEdit">
+
+                <el-dialog :title="dialog.title" top="3vh" :visible.sync="dialog.dialogFormVisible" width="30%" :close-on-click-modal="false" @close="hideDialog">
+                    <el-form :model="form" :rules="rules" ref="form" v-loading="loading.form" size="small">
+                        <el-form-item label="名称" :label-width="dialog.formLabelWidth" prop="name">
+                            <el-input v-model="form.name" autocomplete="off"></el-input>
+                        </el-form-item>
+                        <el-form-item label="操作名称" :label-width="dialog.formLabelWidth">
+                            <el-input v-model="form.act_name" autocomplete="off"></el-input>
+                        </el-form-item>
+                        <el-form-item label="模块" :label-width="dialog.formLabelWidth" prop="module">
+                            <el-input v-model="form.module" autocomplete="off"></el-input>
+                        </el-form-item>
+                        <el-form-item v-if="form.level>1" label="控制器" :label-width="dialog.formLabelWidth" prop="controller">
+                            <el-input v-model="form.controller" autocomplete="off"></el-input>
+                        </el-form-item>
+                        <el-form-item v-if="form.level>1" label="方法" :label-width="dialog.formLabelWidth">
+                            <el-input v-model="form.action" autocomplete="off"></el-input>
+                        </el-form-item>
+                        <el-form-item v-if="form.level>1" label="链接" :label-width="dialog.formLabelWidth">
+                            <el-input v-model="form.href" autocomplete="off"></el-input>
+                        </el-form-item>
+                        <el-form-item label="图标" :label-width="dialog.formLabelWidth">
+                            <el-input v-model="form.icon" autocomplete="off" placeholder="可用 iconfont 项目中的图标，注意配置图标样式文件即可"></el-input>
+                        </el-form-item>
+                        <el-form-item label="排序" :label-width="dialog.formLabelWidth" prop="sort">
+                            <el-input v-model="form.sort" type="number" min="1" autocomplete="off"></el-input>
+                        </el-form-item>
+                        <el-form-item label="上级id" :label-width="dialog.formLabelWidth" prop="pid">
+                            <el-input v-model="form.pid" type="number" min="0" autocomplete="off"></el-input>
+                        </el-form-item>
+                        <el-form-item label="层级" :label-width="dialog.formLabelWidth">
+                            <el-input v-model="form.level" type="number" min="0" autocomplete="off"></el-input>
+                        </el-form-item>
+
+                        <el-form-item label="是否显示" :label-width="dialog.formLabelWidth">
+                            <el-select v-model="form.show" placeholder="请选择是否显示">
+                                <el-option label="是" :value="1"></el-option>
+                                <el-option label="否" :value="0"></el-option>
+                            </el-select>
+                        </el-form-item>
+
+                        <el-form-item label="是否验证" :label-width="dialog.formLabelWidth">
+                            <el-select v-model="form.verify" placeholder="请选择是否验证">
+                                <el-option label="是" :value="1"></el-option>
+                                <el-option label="否" :value="0"></el-option>
+                            </el-select>
+                        </el-form-item>
+
+                        <el-form-item label="一键CURD" :label-width="dialog.formLabelWidth" v-if="form.level==2 && mode=='add'">
+                            <el-switch
+                                    v-model="form.makeCURD"
+                                    active-value="1"
+                                    inactive-value="0">
+                            </el-switch>
+                            <span>（目前只需要填写必填项）</span>
+                        </el-form-item>
+
+                    </el-form>
+                    <div slot="footer" class="dialog-footer">
+                        <el-button @click="hideDialog">取 消</el-button>
+                        <el-button type="primary" @click="submitRuleInfo" :disabled="disabled.submit">确 定</el-button>
+                    </div>
+                </el-dialog>
+
+
+            </div>
+
+        </el-card>
+
+    </el-main>
+
+
+</el-container>
+
+
+<script>
+
+    var app=new Vue({
+        el: '#app',
+        mode: '',
+        data: {
+            loading: {
+                table: true,
+                form: false
+            },
+            disabled:{
+                submit: false
+            },
+            tableData: [],
+            form: {
+                id: 0,
+                sort: 0,
+                pid: 0,
+                level: 1,
+                show: 1,
+                verify: 1
+            },
+            dialog: {
+                title:'',
+                dialogFormVisible: false,
+                formLabelWidth: '80px'
+            },
+            rules: {
+                name:[{required: true, message: '请输入名称', trigger: 'blur'}],
+                module:[{required: true, message: '请输入模块', trigger: 'blur'}],
+                controller:[{required: true, message: '请输入控制器', trigger: 'blur'}],
+                pid:[{required: true, message: '请输入上级id', trigger: 'blur'}],
+                sort:[{required: true, message: '请输入排序', trigger: 'blur'}],
+
+            },
+            apis: {
+                getList:'/admin/Rule/getList',
+                saveInfo:{add:'/admin/Rule/addInfo',update:'/admin/Rule/updateInfo'},
+                deleteInfo:'/admin/Rule/deleteInfo'
+            }
+
+        },
+        mounted: function(){
+            this.getRules();
+        },
+        methods:{
+            // 判断是否有操作权限
+            hasActAuth: function(actName){
+                return ls.data.actNames.indexOf(actName)>-1;
+            },
+            // 判断是否有指定角色权限
+            hasRoleAuth: function(role_ids){
+                for (let i = 0; i < role_ids.length; i++) {
+                    let role_id=role_ids[i];
+                    if (ls.data.user.role_ids.indexOf(role_id)>-1){
+                        return true;
+                    }
+                }
+                return false;
+            },
+            hideDialog: function (){
+                this.dialog.dialogFormVisible = false;
+                this.form={
+                    id: 0,
+                    pid: 0,
+                    level: 1,
+                    show: 1,
+                    verify: 1
+                };
+            },
+            getRules: function (){
+                let that=this;
+                that.loading.table=true;
+                http.get(this.apis.getList,{},function (res) {
+                    that.tableData=res.data.rows;
+                    that.loading.table=false;
+                })
+            },
+            editRule: function (index,row) {
+                this.dialog.title='编辑权限';
+                this.mode='update';;
+                this.dialog.dialogFormVisible=true;
+                let row_json=JSON.stringify(row);
+                this.form=JSON.parse(row_json);
+            },
+            deleteRule: function (index,row) {
+                let that=this;
+                http.post(this.apis.deleteInfo,{id:row.id},function(data){
+                    showMsg(data.msg);
+                    that.getRules();
+                    parent.app.getMenu().then(function(){
+                        window.top.layui.element.render();
+                    });
+                })
+            },
+            addChildRule: function (index,row) {
+                this.dialog.title='添加子级权限';
+                this.mode='add';
+                this.dialog.dialogFormVisible=true;
+                this.form.pid=row.id;
+                this.form.level=row.level+1;
+                this.form.show=row.show;
+                this.form.module=row.module;
+                this.form.controller=row.controller;
+                if (row.children){
+                    this.form.sort=row.children.length+1;
+                }else{
+                    this.form.sort=1;
+                }
+                let form_json=JSON.stringify(this.form);
+                this.form=JSON.parse(form_json); // 这样页面上数据发生变动时不会卡顿
+            },
+            addFirstLevelRule: function (){
+                this.dialog.title='添加一级权限';
+                this.mode='add';
+                this.dialog.dialogFormVisible=true;
+                this.form.pid=0;
+                this.form.level=1;
+                this.form.module='admin';
+                this.form.sort=this.tableData.length+1;
+                let form_json=JSON.stringify(this.form);
+                this.form=JSON.parse(form_json); // 这样页面上数据发生变动时不会卡顿
+            },
+            changeStatus: function(val,id){
+                let that=this;
+                that.loading.table=true;
+                http.post('/admin/Rule/saveRuleInfo',{id:id,status:val},function(data){
+                    showMsg(data.msg);
+                    that.loading.table=false;
+                })
+            },
+            submitRuleInfo: function (){
+                let that=this;
+                this.disabled.submit=true;
+                this.$refs.form.validate((valid) => {
+                    if (that.form.level>1){
+                        if (!valid){
+                            this.disabled.submit=false;
+                            return;
+                        }
+                    }
+                    that.loading.form=true;
+                    http.post(this.apis.saveInfo[this.mode],this.form,function(data){
+                        showMsg(data.msg);
+                        that.hideDialog();
+                        that.getRules();
+                        parent.app.getMenu().then(function(){
+                            window.top.layui.element.render();
+                        });
+                    }).then(
+                        function (response) {
+                            that.loading.form=false;
+                            that.disabled.submit=false;
+                        }
+                    )
+                })
+
+
+            }
+
+        }
+    })
+
+
+
+</script>
+
+
+
+</body>
+</html>

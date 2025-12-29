@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>角色管理</title>
+    <script src="/static/common/js/vue/2.7.14/vue.js"></script>
+    <script src="/static/adminStatic/js/common/common.js"></script>
+
+    <link rel="stylesheet" href="/static/adminStatic/css/common/common.css">
+</head>
+<body>
+<el-container id="app" v-cloak>
+    <el-main>
+        <el-card class="box-card" shadow="never">
+            <div slot="header" class="clearfix">
+                <span>角色列表</span>
+                <!--                <el-button style="float: right;" size="mini" type="primary" @click="addRole">新增角色</el-button>-->
+            </div>
+            <div id="table">
+
+                <el-table
+                        v-loading="loading.table"
+                        :data="roleData"
+                        max-height="750"
+                        style="margin-bottom: 20px;"
+                        row-key="id"
+                        border
+                        default-expand-all
+                        :tree-props="{children: 'children'}">
+
+                    <el-table-column prop="name" label="名称" width="200">
+                        <template slot-scope="scope">
+                            <el-tag size="small" :type="['info','','success','warning','danger'][scope.row.level%5]"
+                            >{{scope.row.name}}</el-tag>
+                        </template>
+                    </el-table-column>
+                    <el-table-column prop="level" label="层级" width="100" align="center"></el-table-column>
+                    <el-table-column prop="id" label="ID" width="100" align="center"></el-table-column>
+                    <el-table-column prop="pid" label="上级ID" width="100" align="center"></el-table-column>
+                    <el-table-column prop="status" label="启用状态" width="100" align="center">
+                        <template slot-scope="scope">
+                            <el-switch
+                                    v-if="scope.row.superadmin!=1"
+                                    v-model="scope.row.status"
+                                    @change="changeStatus($event,scope.row.id)"
+                                    :active-value="1"
+                                    :inactive-value="0">
+                            </el-switch>
+                        </template>
+                    </el-table-column>
+
+                    <el-table-column label="操作" width="250" align="center">
+                        <template slot-scope="scope">
+                            <el-button size="mini" @click="addChildRole(scope.$index, scope.row)">添加子级</el-button>
+                            <el-button size="mini" v-if="scope.row.name!='超级管理员'" type="primary" @click="editRole(scope.$index, scope.row)">编辑</el-button>
+                            <el-popconfirm v-if="scope.row.name!='超级管理员'" title="确定删除吗？" @confirm="deleteRole(scope.$index, scope.row)" style="margin-left: 10px;">
+                                <el-button slot="reference" size="mini" type="danger">删除</el-button>
+                            </el-popconfirm>
+                        </template>
+                    </el-table-column>
+                </el-table>
+
+            </div>
+
+
+            <div id="addOrEdit">
+
+                <el-dialog :title="dialog.title" :visible.sync="dialog.dialogFormVisible" width="30%" :close-on-click-modal="false" @close="hideDialog" @opened="dialog.opened_event" top="8vh">
+                    <el-form :model="form" v-loading="loading.form" size="small">
+                        <el-form-item label="角色名称" :label-width="dialog.formLabelWidth">
+                            <el-input v-model="form.name" autocomplete="off"></el-input>
+                        </el-form-item>
+
+                        <el-form-item label="上级ID" :label-width="dialog.formLabelWidth">
+                            <el-input v-model="form.pid" autocomplete="off"></el-input>
+                        </el-form-item>
+
+                        <el-form-item label="赋予权限" :label-width="dialog.formLabelWidth">
+                            <el-tree
+                                    style="max-height: 400px; overflow-y: scroll;padding-top: 5px;padding-bottom: 5px;"
+                                    ref="tree"
+                                    node-key="id"
+                                    :data="treeData"
+                                    show-checkbox
+                                    :check-strictly="true"
+                                    :expand-on-click-node="false"
+                                    node-key="id"
+                                    :props="{label:'name',children:'children'}">
+                                <span class="custom-tree-node" slot-scope="{node,data}">
+                                    <span>{{ node.label }}</span>
+                                    <el-button type="primary" plain v-if="node.childNodes && node.childNodes.length" style="color: rgb(30, 151, 255);margin-left: 20px;height: 22px;margin-top: 2px;padding: 5px;" @click="setChildren(node,true)">全选</el-button>
+                                    <el-button type="warning" plain v-if="node.childNodes && node.childNodes.length" style="color: rgb(245, 119, 113);margin-left: 10px;height: 22px;margin-top: 2px;padding: 5px;" @click="setChildren(node,false)">取消</el-button>
+                                    <span v-if="data.verify==0" style="color: rgb(34, 195, 61);margin-left: 10px;height: 22px;margin-top: 2px;padding: 5px;">(无需验证)</span>
+                                  </span>
+                            </el-tree>
+                        </el-form-item>
+
+
+                    </el-form>
+
+                    <div slot="footer" class="dialog-footer">
+                        <el-button @click="hideDialog">取 消</el-button>
+                        <el-button type="primary" @click="submitRoleInfo">确 定</el-button>
+                    </div>
+                </el-dialog>
+
+
+            </div>
+
+        </el-card>
+
+    </el-main>
+
+
+</el-container>
+
+
+<script>
+
+    var app=new Vue({
+        el: '#app',
+        data: {
+            loading: {
+                table: true,
+                form: false
+            },
+            roleData: [],
+            treeData: [],
+            form: {
+                id: 0
+            },
+            dialog: {
+                title:'',
+                dialogFormVisible: false,
+                formLabelWidth: '80px',
+                opened_event: function () {}
+            }
+        },
+        mounted: function(){
+            this.getRoles();
+            this.getRules();
+        },
+        methods:{
+            getCheckedNodes: function() {
+                let nodes=this.$refs.tree.getCheckedNodes(false, true);
+                let ids=[];
+                for(let i in nodes){
+                    ids.push(nodes[i].id);
+                }
+                return ids;
+            },
+            setCheckedKeys_better: function(ids){
+                let that=this;
+                ids.forEach((i,n) => {
+                    let node = that.$refs.tree.getNode(i);
+                    if(node.isLeaf){
+                        that.$refs.tree.setChecked(node, true);
+                    }
+                });
+            },
+            setChildren: function(node,checked){
+                // tree的setChecked方法第三个参数好像没有用，所以这里手动遍历子节点
+                this.$refs.tree.setChecked(node.data.id,checked);
+                if (node.childNodes){
+                    for (let i = 0; i < node.childNodes.length; i++) {
+                        this.setChildren(node.childNodes[i],checked);
+                    }
+                }
+            },
+            hideDialog: function (){
+                this.dialog.dialogFormVisible = false;
+                this.form={
+                    id: 0
+                };
+                this.dialog.opened_event=function(){}
+            },
+            getRules: function (role_id=0){
+                let that=this;
+                http.post('/admin/Rule/getList',{treeConfig:{tree:true}},function (res) {
+                    that.treeData=res.data.rows;
+                }).then(
+                    function (response) {
+                        if(role_id>0){
+                            http.get('/admin/Role/getRoleInfo',{id: role_id},function (res) {
+                                that.selected=res.data[0].rule_ids.split(',');
+                                that.loading.table=false;
+                            })
+                        }
+                    }
+                )
+            },
+            getRoles: function (){
+                let that=this;
+                that.loading.table=true;
+                http.get('/admin/Role/getRoleList',{page:0},function (res) {
+                    that.roleData=res.data.rows;
+                    that.loading.table=false;
+                })
+            },
+            editRole: function (index,row) {
+                this.dialog.title='编辑角色';
+                let that=this;
+                let row_json=JSON.stringify(row);
+                let data=JSON.parse(row_json);
+                this.dialog.dialogFormVisible=true;
+                this.form=data;
+                this.dialog.opened_event=function(){
+                    // that.setCheckedKeys_better(that.form.rule_ids.split(','));
+                    that.$refs.tree.setCheckedKeys(that.form.rule_ids.split(','));
+                }
+            },
+            deleteRole: function (index,row) {
+                let that=this;
+                http.post('/admin/Role/deleteRole',{id:row.id},function(data){
+                    showMsg(data.msg);
+                    that.getRoles();
+                })
+            },
+            addRole: function (){
+                let that=this;
+                this.dialog.title='添加角色';
+                this.dialog.dialogFormVisible=true;
+                this.form.id=0;
+                this.form.pid=1;
+                this.form.level=1;
+                this.dialog.opened_event=function(){
+                    that.$refs.tree.setCheckedKeys([]);
+                }
+            },
+            addChildRole: function (index,row) {
+                let that=this;
+                this.dialog.title='添加子级角色';
+                this.dialog.dialogFormVisible=true;
+                this.form.id=0;
+                this.form.pid=row.id;
+                this.form.level=row.level+1;
+                let form_json=JSON.stringify(this.form);
+                this.form=JSON.parse(form_json); // 这样页面上数据发生变动时不会卡顿;
+                this.dialog.opened_event=function(){
+                    that.$refs.tree.setCheckedKeys([]);
+                }
+            },
+            changeStatus: function(val,id){
+                let that=this;
+                that.loading.table=true;
+                http.post('/admin/Role/updateField',{id:id,field:'status',value:val},function(data){
+                    showMsg(data.msg);
+                    that.loading.table=false;
+                })
+            },
+            submitRoleInfo: function (){
+                let that=this;
+                let data={
+                    id: that.form.id,
+                    name: that.form.name,
+                    pid: that.form.pid,
+                    level: that.form.level,
+                    rule_ids: that.getCheckedNodes()
+                };
+                that.loading.form=true;
+                http.post('/admin/Role/saveRoleInfo',data,function(data){
+                    console.log(data)
+                    showMsg(data.msg);
+                    that.hideDialog();
+                    that.getRoles();
+                }).then(
+                    function (response) {
+                        that.loading.form=false;
+                    }
+                )
+            }
+
+        }
+    })
+
+
+
+</script>
+
+
+
+</body>
+</html>

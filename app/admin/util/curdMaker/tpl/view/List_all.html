@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>_title_</title>
+    <script src="/static/adminStatic/js/common/common.js"></script>
+</head>
+<body>
+<el-container id="app" v-cloak>
+    <el-main>
+        <el-card class="box-card" shadow="never">
+            <div slot="header" class="clearfix">
+                <span>_headerName_</span>
+                <span style="float: right; display: none;" >
+                        <span>
+                            <el-input style="width: 120px;" v-model="search.keyword" size="mini" placeholder="输入关键字搜索" @keyup.enter.native="searchInfo"/>
+                        </span>
+                        <span>
+                            <el-button size="mini" type="primary" plain @click="searchInfo">搜索</el-button>
+                        </span>
+                        <span>
+                            <el-button size="mini" type="primary" @click="addFirstLevelInfo">新增</el-button>
+                        </span>
+
+                    </span>
+
+            </div>
+
+            <div class="tableToolBar">
+                <span>
+                    <span class="label">创建日期</span>
+                    <span>
+                        <el-date-picker
+                                size="mini"
+                                v-model="search.create_time"
+                                value-format="yyyy/MM/dd"
+                                type="daterange"
+                                range-separator="至"
+                                start-placeholder="开始日期"
+                                end-placeholder="结束日期">
+                        </el-date-picker>
+                    </span>
+                    <span class="label">状态</span>
+                    <span>
+                        <el-select size="mini" v-model="search.status" placeholder="选择状态" style="width: 100px;">
+                            <el-option
+                                    v-for="item in [{'value':'','label':'全部状态'},{'value':0,'label':'未启用'},{'value':1,'label':'已启用'}]"
+                                    :key="item.value"
+                                    :label="item.label"
+                                    :value="item.value">
+                            </el-option>
+                          </el-select>
+                    </span>
+                    <template v-if="flow.num">
+                        <span class="label">流程监控</span>
+                        <span>
+                            <el-badge :value="noticeInfo.flow_watch_type_2" :max="99" :hidden="!noticeInfo.flow_watch_type_2">
+                            <el-select size="mini" v-model="search.flow_watch_type" placeholder="选择类型" style="width: 100px;">
+                                <el-option label="全部" value=""></el-option>
+                                <el-option label="我的" :value="1"></el-option>
+                                <el-badge is-dot class="flow_watch_type_notice" :hidden="!noticeInfo.flow_watch_type_2">
+                                    <el-option label="待我处理" :value="2"></el-option>
+                                </el-badge>
+                                <el-option label="经我处理" :value="3"></el-option>
+                              </el-select>
+                            </el-badge>
+                        </span>
+                    </template>
+                    <span class="label">关键字</span>
+                    <span>
+                        <el-input size="mini" style="width: 120px;" v-model="search.keyword" placeholder="输入关键字搜索" @keyup.enter.native="searchInfo"/>
+                    </span>
+                    <span>
+                        <el-button size="mini" type="primary" plain @click="searchInfo">搜索</el-button>
+                    </span>
+                    <!--导出-->
+                    <span style="display: none;">
+                        <el-popover
+                                v-model="output.showFieldsSelector"
+                                placement="right"
+                                width="180"
+                                trigger="click">
+                            <div class="toolbar_output_div">
+                                <el-scrollbar :style="{height:output.keys.length*19.3+'px',maxHeight: '300px'}">
+                                    <el-checkbox-group v-model="output.checked" @change="output_checkChange">
+                                        <el-checkbox :label="k" v-for="(fields_str,k) in output.fieldsStr" :key="k" style="width: 150px;">{{fields_str}}</el-checkbox>
+                                    </el-checkbox-group>
+                                </el-scrollbar>
+                                <el-divider></el-divider>
+                                <el-checkbox :indeterminate="output.isIndeterminate" v-model="output.checkAll" @change="output_checkAllChange" style="margin-top: 5px;">全选</el-checkbox>
+                                <el-button size="mini" type="primary" @click="outputXlsx" style="float: right;">确定</el-button>
+                            </div>
+                            <el-button size="mini" type="danger" plain slot="reference">导出</el-button>
+                        </el-popover>
+                    </span>
+                </span>
+
+                <span style="float: right;">
+                    <span>
+                        <el-button size="mini" type="primary" @click="addFirstLevelInfo">新增</el-button>
+                    </span>
+                </span>
+
+            </div>
+
+            <div id="table">
+
+                <el-table
+                        ref="table"
+                        v-loading="loading.table"
+                        :data="tableData"
+                        :max-height="datas.tableMaxHeight"
+                        :cell-style="{padding: '8px 0'}"
+                        style="margin-bottom: 20px;"
+                        row-key="id"
+                        border
+                        highlight-current-row
+                        default-expand-all
+                        :tree-props="{children: 'children', hasChildren: 'hasChildren2'}">
+
+                    <el-table-column label="序号" type="index" :index="calcTableIndex" width="80" align="center"></el-table-column>
+
+
+                    <!--<el-table-column prop="pic" label="图片" width="150" align="center" show-overflow-tooltip>-->
+                    <!--    <template slot-scope="scope">-->
+                    <!--        <img v-if="scope.row.imgInfo" :src="config.apiBaseUrl+scope.row.imgInfo.img_thumb_path" @click="viewImg($event)" style="width:100px;border-radius: 4px;cursor: pointer;">-->
+                    <!--    </template>-->
+                    <!--</el-table-column>-->
+
+                    <el-table-column prop="name" label="名称" width="150" align="center" show-overflow-tooltip></el-table-column>
+
+                    <el-table-column v-if="flow.num" prop="billInfo.now_step_name" label="流程 步骤/状态" width="200" align="center" show-overflow-tooltip>
+                        <template slot-scope="scope">
+                            <span v-if="scope.row.billInfo.flow_status==0" style="color: orange;">{{scope.row.billInfo.now_step_name}}</span>
+                            <span v-if="scope.row.billInfo.flow_status==1" style="color: green;">已批准</span>
+                            <span v-if="scope.row.billInfo.flow_status==2" style="color: red;">已否决</span>
+                            <span>({{scope.row.billInfo.now_auditor_name}})</span>
+                        </template>
+                    </el-table-column>
+
+                    <el-table-column prop="create_time" label="创建时间" width="180" align="center" show-overflow-tooltip></el-table-column>
+                    <el-table-column prop="status" label="状态" width="70" align="center" show-overflow-tooltip>
+                        <template slot-scope="scope">
+                            <span v-if="scope.row.status==1">已启用</span>
+                            <span v-else>未启用</span>
+                        </template>
+                    </el-table-column>
+                    <el-table-column prop="sort" label="排序" width="100" align="center"></el-table-column>
+                    <!--                    <el-table-column prop="site_id" label="站点ID" width="100" align="center"></el-table-column>-->
+
+                    <el-table-column prop="id" label="ID" width="80" align="center"></el-table-column>
+
+                    <el-table-column label="操作" width="350" align="center" fixed="right">
+                        <template slot-scope="scope">
+                            <el-badge is-dot class="detailbutton_notice" :hidden="!scope.row.billInfo || !scope.row.billInfo.needMeAudit">
+                                <el-button size="mini" type="primary" @click="viewInfo(scope.$index, scope.row)">详情</el-button>
+                            </el-badge>
+                            <el-button size="mini" type="primary" v-if="isMyData(scope.row)" @click="editInfo(scope.$index, scope.row)">编辑</el-button>
+                            <el-popconfirm v-if="isMyData(scope.row)" title="确定删除吗？" @confirm="deleteInfo(scope.$index, scope.row)" style="margin-left: 10px;">
+                                <el-button slot="reference" size="mini" type="danger">删除</el-button>
+                            </el-popconfirm>
+                        </template>
+                    </el-table-column>
+                </el-table>
+
+                <el-pagination
+                        background
+                        hide-on-single-page
+                        :page-size="pagination.pageSize"
+                        :current-page.sync="pagination.currentPage"
+                        @current-change="getList"
+                        layout="prev, pager, next"
+                        :total="pagination.total">
+                </el-pagination>
+
+            </div>
+
+
+            <div id="addOrEdit">
+
+                <el-dialog :title="dialog.title" :visible.sync="dialog.dialogFormVisible" width="30%" :close-on-click-modal="false" @close="hideDialog">
+                    <el-form :model="form" :rules="rules" ref="form" v-loading="loading.form" :label-width="dialog.formLabelWidth">
+                        <el-form-item label="名称" prop="name">
+                            <el-input v-model="form.name" autocomplete="off"></el-input>
+                        </el-form-item>
+
+                        <!--<el-form-item label="封面">-->
+                        <!--    <el-upload-->
+                        <!--            ref="upload"-->
+                        <!--            class="uploader uploader_image"-->
+                        <!--            list-type="picture-card"-->
+                        <!--            :file-list="fileList"-->
+                        <!--            :action="uploadUrl"-->
+                        <!--            :multiple="false"-->
+                        <!--            :headers="uploadHeaders"-->
+                        <!--            :data="{cid: 2}"-->
+                        <!--            :limit="1"-->
+                        <!--            accept=".jpg,.jpeg,.png,.gif,.bmp"-->
+                        <!--            :before-upload="uploadBefore"-->
+                        <!--            :on-success="(response, file, fileList)=>uploadSuccess(response, file, fileList)"-->
+                        <!--            :on-remove="(file, fileList)=>uploadRemove(file, fileList)"-->
+                        <!--            :on-error="uploadError">-->
+                        <!--        <i class="el-icon-plus avatar-uploader-icon"></i>-->
+                        <!--    </el-upload>-->
+                        <!--</el-form-item>-->
+
+                        <el-form-item label="排序">
+                            <el-input v-model="form.sort" type="number"></el-input>
+                        </el-form-item>
+
+                        <el-form-item label="状态">
+                            <el-switch v-model="form.status" :active-value="1" :inactive-value="0"></el-switch>
+                        </el-form-item>
+
+                    </el-form>
+                    <div slot="footer" class="dialog-footer">
+                        <el-button @click="hideDialog">取 消</el-button>
+                        <el-button type="primary" @click="submitInfo" :disabled="disabled.submit">确 定</el-button>
+                    </div>
+                </el-dialog>
+
+            </div>
+
+            <div id="detail">
+                <el-drawer title="详情" :visible.sync="datas.showDetail" :with-header="false" direction="rtl" @close="closeDetailInfo" size="50%">
+                    <div style="padding: 10px;">
+                        <div>
+                            <detail :fields-info="datas.fieldsInfo" :detail-info="datas.detailInfo"></detail>
+                        </div>
+                        <div style="margin-top: 10px;" v-if="flow.num">
+                            <workflow-act ref="workflowAct" @act-done="flowActDone($event)" :flowstatus="flowStatus"></workflow-act>
+                        </div>
+                    </div>
+                </el-drawer>
+            </div>
+
+
+        </el-card>
+
+    </el-main>
+
+
+</el-container>
+
+
+<script>
+
+    var app=new Vue({
+        el: '#app',
+        components: {
+            // 'workflow-act': vue_components('workflowAct'),
+            'detail':vue_components('listPageDetail'),
+        },
+        data(){
+            let data={
+                datas:{
+                    tableName:'_tableNameEncrypt_',
+                    tableMaxHeight:parent.document.getElementById('LAY_app_body').clientHeight-207,
+                    showDetail:false,
+                    detailInfo:{},
+                    fieldsInfo:[],
+                },
+                loading: {
+                    table: true,
+                    form: false
+                },
+                disabled: {
+                    submit: false
+                },
+                // logoUrl: '',
+                tableData: [],
+                pagination: {
+                    total: 0,
+                    currentPage: 1,
+                    pageSize: 10
+                },
+                search:{
+                    flow_watch_type:''
+                },
+                form: {
+                    id: 0,
+                    name: ''
+                },
+                flow: {num:''},
+                flowStatus:{},
+                noticeInfo:{},
+                rules: {
+                    name:[{required: true, message: '请输入名称', trigger: 'blur'}],
+                },
+                dialog: {
+                    title:'',
+                    dialogFormVisible: false,
+                    formLabelWidth: '80px'
+                },
+                mode: '', // add，update
+                apis: {
+                    getFields: 'admin/PublicApi/getTableFieldsInfo',
+                    getList: '_apiUrl.getList_',
+                    saveInfo: {add:'_apiUrl.addInfo_',update:'_apiUrl.updateInfo_'},
+                    deleteInfo: "_apiUrl.deleteInfo_",
+                    getFlowInfo: "admin/WorkFlow/getFlowInfo",
+                    getFlowStatus: "admin/WorkFlow/getFlowStatus",
+                },
+                uploadHeaders:{token:getToken()},
+                config: config,
+                uploadUrl: config.apiBaseUrl + '/admin/Upload/uploadFileAjax',
+                fileList:[],
+                output:{
+                    showFieldsSelector: false,
+                    keys:[],
+                    checked:[],
+                    fields:["index","id","name","create_time"],
+                    fieldsStr:["序号","ID","名称","创建时间"],
+                    isIndeterminate: false,
+                    checkAll: true
+                },
+
+            };
+            data.output.checked=data.output.keys=data.output.fieldsStr.map((v,k)=>{return k;});
+            return data;
+
+        },
+        mounted(){
+            this.onMounted();
+        },
+        methods:{
+
+            /************************************ 页面渲染完成后执行操作 ************************************/
+            onMounted: function(){
+                let that=this;
+                this.initSearch();
+                this.getList().then(function () {
+                    // 加载完列表数据之后执行
+                    that.getInfoFields();
+                });
+            },
+            initSearch: function(){
+                let search=getUrlParams();
+                this.search=Object.assign(this.search, search);
+            },
+
+            /************************************ 普通方法 ************************************/
+
+            // 预览图片
+            viewImg: function(e){
+                let viewer=new Viewer($(e.target).parent()[0],{hidden() {viewer.destroy();}});
+                viewer.show();
+            },
+            // 表格索引序号
+            calcTableIndex: function(index){
+                return (this.pagination.currentPage-1)*this.pagination.pageSize+index+1;
+            },
+            // 判断是否有操作权限
+            hasActAuth: function(actName){
+                return ls.data.actNames.indexOf(actName)>-1;
+            },
+            // 判断是否有指定角色权限
+            hasRoleAuth: function(role_ids){
+                for (let i = 0; i < role_ids.length; i++) {
+                    let role_id=role_ids[i];
+                    if (ls.data.user.role_ids.indexOf(role_id)>-1){
+                        return true;
+                    }
+                }
+                return false;
+            },
+            timestampToTime: function(row, column, cellValue, index) {
+                return timestampToTime(cellValue);
+            },
+            isMyData: function (row){
+                return row.uid*1===ls.data.user.id*1;
+            },
+
+
+            /************************************ 模态框 ************************************/
+            hideDialog: function (){
+                this.dialog.dialogFormVisible = false;
+                this.form={
+                    id: 0,
+                    name: '',
+                    // logoUrl: ''
+                };
+                this.mode=0;
+                this.fileList=[];
+            },
+
+
+            /************************************ 查询 ************************************/
+            getList: function (page=1){
+                let that=this;
+                that.loading.table=true;
+                let promise = http.post(this.apis.getList,{pagination: {page: page, limit: that.pagination.pageSize}, search:that.search},function (res) {
+                    that.tableData=res.data.rows;
+                    // 流程信息
+                    if (res.data.flowInfo){
+                        that.flow=res.data.flowInfo;
+                    }
+                    that.pagination.total=res.data.total;
+                    that.loading.table=false;
+                });
+                return promise;
+            },
+            searchInfo: function(){
+                this.pagination.currentPage=1;
+                this.getList(1);
+            },
+
+            /************************************ 导出 ************************************/
+            output_checkAllChange: function(val){
+                this.output.checked = val ? this.output.keys : [];
+                this.output.isIndeterminate = false;
+            },
+            output_checkChange: function(value){
+                let checkedCount = value.length;
+                this.output.checkAll = checkedCount === this.output.keys.length;
+                this.output.isIndeterminate = checkedCount > 0 && checkedCount < this.output.keys.length;
+            },
+            outputXlsx: function(){
+                let that=this;
+                that.output.showFieldsSelector=false;
+                that.loading.table=true;
+                http.post(this.apis.getList,{search:that.search},function (res) {
+                    let rows=res.data.rows;
+                    // 定义标题字段及顺序
+                    let header = [];
+                    // 定义标题字段显示名称
+                    let headerStr=[];
+                    that.output.checked.forEach((v)=>{
+                        header.push(that.output.fields[v]);
+                        headerStr.push(that.output.fieldsStr[v]);
+                    });
+
+                    let headerDisplay={};
+                    headerStr.forEach(function(value,index){
+                        headerDisplay[header[index]]=value;
+                    });
+
+                    // 字段内容处理
+                    for (let i in rows) {
+                        rows[i].index=i*1+1;
+                        let arrs={
+                            status:{0:'未启用',1:'已启用'},
+                        };
+                        for (let j in rows[i]) {
+                            if (!arrs[j]){continue;}
+                            let j_v=rows[i][j];
+                            rows[i][j]=arrs[j][j_v];
+                        }
+                    }
+
+                    const newData = [headerDisplay, ...rows];
+                    const worksheet = XLSX.utils.json_to_sheet(newData, {header:header, skipHeader:true});
+                    var workbook = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(workbook, worksheet, "sheet1");
+                    XLSX.writeFile(workbook, "列表.xlsx");
+                    that.loading.table=false;
+                })
+            },
+
+
+            /************************************ 添加、编辑、删除 ************************************/
+            editInfo: function (index,row) {
+                this.dialog.title='编辑';
+                this.mode='update';
+                this.dialog.dialogFormVisible=true;
+                let row_json=JSON.stringify(row);
+                this.form=JSON.parse(row_json);
+                if(this.form.imgInfo){
+                    this.fileList.push({name:this.form.imgInfo.file_name,url:this.form.imgInfo.img_thumb_path});
+                }
+
+            },
+            deleteInfo: function (index,row) {
+                let that=this;
+                http.post(this.apis.deleteInfo,{id:row.id},function(data){
+                    showMsg(data.msg);
+                    that.getList();
+                })
+            },
+            addChildInfo: function (index,row) {
+                this.dialog.title='添加子级';
+                this.mode='add';
+                this.dialog.dialogFormVisible=true;
+                this.form.sort=99;
+                this.form.status=1;
+                this.form.pid=row.id;
+                this.form.level=row.level+1;
+                if (row.children){
+                    this.form.sort=row.children.length+1;
+                }else{
+                    this.form.sort=1;
+                }
+                let form_json=JSON.stringify(this.form);
+                this.form=JSON.parse(form_json); // 避免数据变动而页面不渲染，也可以直接this.form={sort:99,...}这样赋值。
+            },
+            addFirstLevelInfo: function (){
+                this.dialog.title='添加';
+                this.mode='add';
+                this.dialog.dialogFormVisible=true;
+                this.form.sort=99;
+                this.form.status=1;
+                let form_json=JSON.stringify(this.form);
+                this.form=JSON.parse(form_json); // 避免数据变动而页面不渲染，也可以直接this.form={sort:99,...}这样赋值。
+            },
+            submitInfo: function (){
+                let that=this;
+                that.disabled.submit=true;
+                this.$refs.form.validate((valid) => {
+                    if (valid) {
+                        that.loading.form=true;
+                        http.post(this.apis.saveInfo[this.mode],that.form,function(data){
+                            showMsg(data.msg);
+                            that.hideDialog();
+                            that.getList(that.pagination.currentPage);
+                        }).then(
+                            function (response) {
+                                that.loading.form=false;
+                                that.disabled.submit=false;
+                            }
+                        )
+                    }else{
+                        that.disabled.submit=false;
+                    }
+                })
+            },
+
+            /************************************ 上传 ************************************/
+            uploadBefore: function(file){
+                this.loading.form=true;
+                this.uploadHeaders.token=getToken();// 获取最新的token
+            },
+            uploadSuccess: function (response, file, fileList){
+                this.loading.form=false;
+                if (response.code==200){
+                    this.form.img_id=response.data.id;
+                }else if(response.code==500){
+                    refreshToken({resendRequest:false});
+                    this.$refs.upload.clearFiles();
+                    showMsg({message: 'token已刷新，请重新上传',type: 'error',duration: 5000});
+                }else{
+                    showMsg(response.msg,'error');
+                }
+            },
+            uploadError: function(err){
+                this.loading.form=false;
+                let msg=JSON.parse(err.message).msg;
+                showMsg(msg,'error');
+            },
+            uploadRemove: function(file, fileList){
+                this.form.img_id=null;
+            },
+
+
+            /************************************ 查看详情、流程操作 ************************************/
+            getInfoFields(){
+                let that=this;
+                http.post(that.apis.getFields,{table:that.datas.tableName},function (res) {
+                    that.datas.fieldsInfo=res.data;
+                })
+            },
+            viewInfo(index,row){
+                this.datas.detailInfo=row;
+                this.getFlowStatus(row.id);
+                this.datas.showDetail=true;
+            },
+            closeDetailInfo(){
+                this.datas.showDetail=false;
+                this.flowStatus={};
+            },
+            getFlowInfo(){
+                if (this.flow.num!=''){
+                    let that=this;
+                    http.post(that.apis.getFlowInfo,{flow_num:that.flow.num},function (res) {
+                        if (res.code==200){
+                            that.flow=res.data;
+                        }else{
+                            showMsg('获取流程信息失败');
+                        }
+                    })
+                }
+            },
+            getFlowStatus(id){
+                if (this.flow.num!=''){
+                    let that=this;
+                    http.post(that.apis.getFlowStatus,{flow_num:this.flow.num,id:id},function (res) {
+                        that.flowStatus=res.data;
+                    })
+                }
+            },
+            flowActDone(actInfo){
+                // console.log(actInfo)
+                this.getList();
+                this.flowStatus={};
+                this.datas.showDetail=false;
+            },
+
+            /************************************ 详情页 ************************************/
+            initMapTimer(latlng){
+                /* 记得引入地图 //map.qq.com/api/js?v=2.exp&key=DS6BZ-655WK-LKBJI-AAHET-SYJ45-W4BWD */
+                this.$nextTick(() => {
+                    this.initMap(latlng)
+                });
+            },
+            initMap(latlng){
+                let lat=latlng.split(';')[0];
+                let lng=latlng.split(';')[1];
+                let that=this;
+                let map = that.map = new qq.maps.Map(document.getElementById("map-container"), {
+                    center: new qq.maps.LatLng(lat, lng), // 中心点设为当前地址
+                    zoom: 13,
+                    zoomControl: false,
+                    mapTypeControl: false,
+                    scrollwheel: true,
+                });
+                let marker = this.marker = new qq.maps.Marker({
+                    position: map.getCenter(),
+                    map: map,
+                    draggable: true,
+                });
+            },
+
+            /************************************ 访问其它接口 ************************************/
+
+
+
+            /************************************ 页面上的方法 ************************************/
+
+
+
+        }
+    })
+
+
+
+</script>
+
+
+
+</body>
+</html>

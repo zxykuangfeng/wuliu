@@ -1,0 +1,1 @@
+1、json导出表格时会把所有字段都导出，如果自定义的header不全，也会导出，修改完就不导出多余的了。h[d=h.length]=t  改为  return true ，就是xlsx.js里的sheet_add_json函数里的 hdr[C=hdr.length] = k

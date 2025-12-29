@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>设备管理</title>
+    <script src="/static/adminStatic/js/common/common.js"></script>
+    <script src="../components/pageJs/listPage/listPage.v1.0.js"></script>
+</head>
+<body>
+<el-container id="app" v-cloak>
+    <el-main>
+        <el-card class="box-card" shadow="never">
+            <div slot="header" class="clearfix">
+                <span>设备列表</span>
+                <span style="float: right; display: none;" >
+                        <span>
+                            <el-input style="width: 120px;" v-model="search.keyword" size="mini" placeholder="输入关键字搜索" @keyup.enter.native="searchInfo"/>
+                        </span>
+                        <span>
+                            <el-button size="mini" type="primary" plain @click="searchInfo">搜索</el-button>
+                        </span>
+                        <span>
+                            <el-button size="mini" type="primary" @click="addFirstLevelInfo">新增</el-button>
+                        </span>
+
+                    </span>
+
+            </div>
+
+            <div class="tableToolBar">
+                <span>
+                    <span class="label">创建日期</span>
+                    <span>
+                        <el-date-picker
+                                size="mini"
+                                v-model="search.create_time"
+                                value-format="yyyy/MM/dd"
+                                type="daterange"
+                                range-separator="至"
+                                start-placeholder="开始日期"
+                                end-placeholder="结束日期">
+                        </el-date-picker>
+                    </span>
+                    <span class="label">状态</span>
+                    <span>
+                        <el-select size="mini" v-model="search.status" placeholder="选择状态" style="width: 100px;">
+                            <el-option
+                                    v-for="item in [{'value':'','label':'全部状态'},{'value':0,'label':'未启用'},{'value':1,'label':'已启用'}]"
+                                    :key="item.value"
+                                    :label="item.label"
+                                    :value="item.value">
+                            </el-option>
+                          </el-select>
+                    </span>
+                    <span class="label">关键字</span>
+                    <span>
+                        <el-input size="mini" style="width: 120px;" v-model="search.keyword" placeholder="输入关键字搜索" @keyup.enter.native="searchInfo"/>
+                    </span>
+                    <span>
+                        <el-button size="mini" type="primary" plain @click="searchInfo">搜索</el-button>
+                    </span>
+                    <span style="display: none;">
+                        <el-popover
+                                v-model="output.showFieldsSelector"
+                                placement="right"
+                                width="180"
+                                trigger="click">
+                            <div class="toolbar_output_div">
+                                <el-scrollbar :style="{height:output.keys.length*19.3+'px',maxHeight: '300px'}">
+                                    <el-checkbox-group v-model="output.checked" @change="output_checkChange">
+                                        <el-checkbox :label="k" v-for="(fields_str,k) in output.fieldsStr" :key="k" style="width: 150px;">{{fields_str}}</el-checkbox>
+                                    </el-checkbox-group>
+                                </el-scrollbar>
+                                <el-divider></el-divider>
+                                <el-checkbox :indeterminate="output.isIndeterminate" v-model="output.checkAll" @change="output_checkAllChange" style="margin-top: 5px;">全选</el-checkbox>
+                                <el-button size="mini" type="primary" @click="outputXlsx" style="float: right;">确定</el-button>
+                            </div>
+                            <el-button size="mini" type="danger" plain slot="reference">导出</el-button>
+                        </el-popover>
+                    </span>
+                </span>
+
+                <span style="float: right;">
+                    <span>
+                        <el-button size="mini" type="primary" @click="addFirstLevelInfo">新增</el-button>
+                    </span>
+                </span>
+
+            </div>
+
+            <div id="table">
+
+                <el-table
+                ref="table"
+                v-loading="loading.table"
+                :data="tableData"
+                :max-height="datas.tableMaxHeight"
+                :cell-style="{padding: '8px 0'}"
+                style="margin-bottom: 20px;"
+                row-key="id"
+                border
+                highlight-current-row>
+                
+                <el-table-column prop="id" label="ID" width="80" align="center"></el-table-column>
+                <el-table-column prop="lock_id" label="厂家锁ID" width="120" align="center"></el-table-column>
+                <el-table-column prop="room_name" label="房间号" width="120" align="center"></el-table-column>
+                <el-table-column prop="building_name" label="楼栋" width="160" align="center" show-overflow-tooltip></el-table-column>
+                <el-table-column prop="area_name" label="校区" width="120" align="center"></el-table-column>
+                <el-table-column prop="floor_name" label="楼层" width="100" align="center"></el-table-column>
+                <el-table-column prop="unit_no" label="单元号" width="100" align="center"></el-table-column>
+                <el-table-column prop="location_id" label="位置ID" width="130" align="center"></el-table-column>
+            
+                <el-table-column prop="name" label="设备名称" width="180" align="center" show-overflow-tooltip></el-table-column>
+            
+                <el-table-column prop="create_time" label="创建时间" width="180" align="center" show-overflow-tooltip></el-table-column>
+            
+                <el-table-column prop="status" label="状态" width="80" align="center">
+                    <template slot-scope="scope">
+                        <span v-if="scope.row.status==1">已启用</span>
+                        <span v-else>未启用</span>
+                    </template>
+                </el-table-column>
+            
+                <!-- <el-table-column prop="sort" label="排序" width="80" align="center"></el-table-column> -->
+            
+                <el-table-column label="操作" width="200" align="center">
+                    <template slot-scope="scope">
+                        <el-button size="mini" type="primary" @click="editInfo(scope.$index, scope.row)">编辑</el-button>
+                        <el-popconfirm title="确定删除吗？" @confirm="deleteInfo(scope.$index, scope.row)" style="margin-left: 10px;">
+                            <el-button slot="reference" size="mini" type="danger">删除</el-button>
+                        </el-popconfirm>
+                    </template>
+                </el-table-column>
+            
+            </el-table>
+            
+
+                <el-pagination
+                        background
+                        hide-on-single-page
+                        :page-size="pagination.pageSize"
+                        :current-page.sync="pagination.currentPage"
+                        @current-change="getList"
+                        layout="prev, pager, next"
+                        :total="pagination.total">
+                </el-pagination>
+
+            </div>
+
+
+            <div id="addOrEdit">
+
+                <el-dialog :title="dialog.title" :visible.sync="dialog.dialogFormVisible" width="30%" :close-on-click-modal="false" @close="hideDialog">
+                    <el-form :model="form" :rules="rules" ref="form" v-loading="loading.form" :label-width="dialog.formLabelWidth">
+
+                        <el-form-item label="所属区域" prop="rid">
+                            <el-select v-model="form.rid" placeholder="请选择区域">
+                                <el-option v-for="r in regions" :key="r.id" :label="r.name" :value="r.id"></el-option>
+                            </el-select>
+                        </el-form-item>
+
+                        <el-form-item label="名称" prop="name">
+                            <el-input v-model="form.name" autocomplete="off"></el-input>
+                        </el-form-item>
+                        <el-form-item label="设备ip" prop="ip">
+                            <el-input v-model="form.ip" autocomplete="off"></el-input>
+                        </el-form-item>
+                        <el-form-item label="设备账号" prop="account">
+                            <el-input v-model="form.account" autocomplete="off"></el-input>
+                        </el-form-item>
+                        <el-form-item label="设备密码" prop="pass">
+                            <el-input v-model="form.pass" autocomplete="off"></el-input>
+                        </el-form-item>
+
+                        <el-form-item label="排序">
+                            <el-input v-model="form.sort" type="number"></el-input>
+                        </el-form-item>
+
+                        <el-form-item label="状态">
+                            <el-switch v-model="form.status" :active-value="1" :inactive-value="0"></el-switch>
+                        </el-form-item>
+
+                    </el-form>
+                    <div slot="footer" class="dialog-footer">
+                        <el-button @click="hideDialog">取 消</el-button>
+                        <el-button type="primary" @click="submitInfo" :disabled="disabled.submit">确 定</el-button>
+                    </div>
+                </el-dialog>
+
+            </div>
+
+
+
+        </el-card>
+
+    </el-main>
+
+
+</el-container>
+
+
+<script>
+
+    var app=new Vue({
+        el: '#app',
+        components: {
+            // 'workflow-act': vue_components('workflowAct'),
+            'detail':vue_components('listPageDetail'),
+        },
+        data(){
+            let data={
+                datas:{
+                    tableName:'U2FsdGVkX1+8G96WBOQWNqeEPXHWwTlniWT/Wd1Ee4M=',
+                    tableMaxHeight:parent.document.getElementById('LAY_app_body').clientHeight-207,
+                    showDetail:false,
+                    detailInfo:{},
+                    fieldsInfo:[],
+                },
+                loading: {
+                    table: true,
+                    form: false
+                },
+                disabled: {
+                    submit: false
+                },
+                // logoUrl: '',
+                tableData: [],
+                pagination: {
+                    total: 0,
+                    currentPage: 1,
+                    pageSize: 10
+                },
+                search:{
+                    flow_watch_type:''
+                },
+                form: {
+                    id: 0,
+                    name: ''
+                },
+                flow: {num:''},
+                flowStatus:{},
+                noticeInfo:{},
+                rules: {
+                    name:[{required: true, message: '请输入名称', trigger: 'blur'}],
+                    rid:[{required: true, message: '请选取区域', trigger: 'blur'}],
+                    ip:[{required: true, message: '请输入设备ip', trigger: 'blur'}],
+                    account:[{required: true, message: '请输入设备账号', trigger: 'blur'}],
+                    pass:[{required: true, message: '请输入设备密码', trigger: 'blur'}],
+                },
+                dialog: {
+                    title:'',
+                    dialogFormVisible: false,
+                    formLabelWidth: '80px'
+                },
+                mode: '', // add，update
+                apis: {
+                    getFields: 'admin/PublicApi/getTableFieldsInfo',
+                    getList: 'admin/Device/getList',
+                    saveInfo: {add:'admin/Device/addInfo',update:'admin/Device/updateInfo'},
+                    deleteInfo: "admin/Device/deleteInfo",
+                    getFlowInfo: "admin/WorkFlow/getFlowInfo",
+                    getFlowStatus: "admin/WorkFlow/getFlowStatus",
+                },
+                uploadHeaders:{token:getToken()},
+                config: config,
+                uploadUrl: config.apiBaseUrl + '/admin/Upload/uploadFileAjax',
+                fileList:[],
+                output:{
+                    showFieldsSelector: false,
+                    keys:[],
+                    checked:[],
+                    fields:["index","id","name","create_time"],
+                    fieldsStr:["序号","ID","名称","创建时间"],
+                    isIndeterminate: false,
+                    checkAll: true
+                },
+                regions:[]
+            };
+            data.output.checked=data.output.keys=data.output.fieldsStr.map((v,k)=>{return k;});
+            return data;
+
+        },
+        mounted(){
+            this.onMounted();
+        },
+        methods:{
+
+            /************************************ 页面渲染完成后执行操作 ************************************/
+            onMounted: function(){
+                let that=this;
+                this.initSearch();
+                this.getRegions();
+                // this.getFlowInfo(); // getList的返回数据里会携带flowInfo
+                this.getList().then(function () {
+                    // 加载完列表数据之后执行
+                    that.getInfoFields();
+                });
+            },
+            initSearch: listpage_afterRendering.initSearch,
+
+            /************************************ 普通方法 ************************************/
+            viewImg: listpage_common.viewImg,
+            calcTableIndex: listpage_common.calcTableIndex,
+            hasActAuth: listpage_common.hasActAuth,
+            hasRoleAuth: listpage_common.hasRoleAuth,
+            timestampToTime: listpage_common.timestampToTime,
+            isMyData: listpage_common.isMyData,
+
+            /************************************ 模态框 ************************************/
+            hideDialog: listpage_formDialog.hideDialog,
+
+            /************************************ 查询 ************************************/
+            getList: listpage_query.getList,
+            searchInfo: listpage_query.searchInfo,
+
+            /************************************ 导出 ************************************/
+            output_checkAllChange: listpage_output.output_checkAllChange,
+            output_checkChange: listpage_output.output_checkChange,
+            outputXlsx: listpage_output.outputXlsx,
+
+            /************************************ 添加、编辑、删除 ************************************/
+            editInfo: listpage_formActions.editInfo,
+            deleteInfo: listpage_formActions.deleteInfo,
+            addChildInfo: listpage_formActions.addChildInfo,
+            addFirstLevelInfo: listpage_formActions.addFirstLevelInfo,
+            submitInfo: listpage_formActions.submitInfo,
+
+            /************************************ 上传 ************************************/
+            uploadBefore: listpage_upload.uploadBefore,
+            uploadSuccess: listpage_upload.uploadSuccess,
+            uploadError: listpage_upload.uploadError,
+            uploadRemove: listpage_upload.uploadRemove,
+
+            /************************************ 查看详情、流程操作 ************************************/
+            getInfoFields:listpage_flow.getInfoFields,
+            viewInfo:listpage_flow.viewInfo,
+            closeDetailInfo:listpage_flow.closeDetailInfo,
+            getFlowInfo:listpage_flow.getFlowInfo,
+            getFlowStatus:listpage_flow.getFlowStatus,
+            flowActDone:listpage_flow.flowActDone,
+
+            /************************************ 详情页 ************************************/
+            initMapTimer:listpage_detail_map.initMapTimer,
+            initMap:listpage_detail_map.initMap,
+
+            /************************************ 访问其它接口 ************************************/
+            getRegions:function()
+            {
+                let that = this
+                http.get('/admin/PublicApi/getRegions',{},function(data){
+                    that.regions = data.data
+                }).then(
+                )
+            }
+
+
+            /************************************ 页面上的方法 ************************************/
+
+
+
+        }
+    })
+
+
+
+</script>
+
+
+
+</body>
+</html>

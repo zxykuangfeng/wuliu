@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>配置</title>
+    <script src="/static/adminStatic/js/common/common.js"></script>
+
+    <style>
+        .tabs{
+            width: 90%;
+            margin-left: 5%;
+            margin-top: 20px;
+        }
+        .tabs2_card .el-card__header{
+            padding-top: 12px;
+            padding-bottom: 12px;
+        }
+        .el-result .icon-success {
+            fill: #409eff;
+        }
+    </style>
+
+
+</head>
+<body style="background: #efefef;">
+    <div style="width: 50%;height: 80vh;margin-left: auto;margin-right: auto; padding: 20px;" id="app">
+        <el-card class="" shadow="always">
+            <div slot="header" class="clearfix">
+                <span style="color: #409EFF;font-weight: 400;">
+                    安装 JamyAdmin后台
+                </span>
+                <el-link type="primary" href="http://www.imjamy.com" target="_blank" style="float: right; padding: 3px 0">后台作者</el-link>
+            </div>
+            <div>
+                <el-steps :active="step" align-center>
+                    <el-step title="使用说明" description="0%"></el-step>
+                    <el-step title="检测环境" description="25%"></el-step>
+                    <el-step title="填写配置" description="50%"></el-step>
+                    <el-step title="安装" description="75%"></el-step>
+                    <el-step title="完成" description="100%"></el-step>
+                </el-steps>
+
+                <div class="tabs" v-if="tabsIndex==0">
+                    <div>
+                        <el-input type="textarea" rows="26" value="{$sysm}" readonly></el-input>
+                    </div>
+                    <div style="text-align: center;margin-top: 20px;">
+                        <el-button type="primary" @click="step++;tabsIndex++;checkEnv()">下一步</el-button>
+                    </div>
+                </div>
+
+                <div class="tabs" v-if="tabsIndex==1">
+                    <div>
+                        <el-table :data="envRequire" border style="width: 100%">
+                            <el-table-column prop="name" label="环境" align="center"></el-table-column>
+                            <el-table-column prop="result_str" label="检测结果" align="center"></el-table-column>
+                        </el-table>
+                    </div>
+                    <div style="text-align: center;margin-top: 20px;">
+                        <el-button type="primary" @click="step++;tabsIndex++;" v-if="envRequire_result">下一步</el-button>
+                    </div>
+                </div>
+
+                <div class="tabs" v-if="tabsIndex==2">
+                    <div>
+                        <el-form :rules="rules" :model="form" ref="form" label-width="150px" size="mini">
+                            <el-card class="tabs2_card">
+                                <div slot="header" class="clearfix">
+                                    <span>数据库</span>
+                                </div>
+                                <div style="width: 50%;">
+                                    <el-form-item label="数据库地址：">
+                                        <el-input v-model="form.database.host"></el-input>
+                                    </el-form-item>
+                                    <el-form-item label="数据库名称：" prop="database.database">
+                                        <el-input v-model="form.database.database"></el-input>
+                                    </el-form-item>
+                                    <el-form-item label="数据库用户名：" prop="database.user">
+                                        <el-input v-model="form.database.user"></el-input>
+                                    </el-form-item>
+                                    <el-form-item label="数据库密码：" prop="database.pass">
+                                        <el-input v-model="form.database.pass"></el-input>
+                                    </el-form-item>
+                                    <el-form-item label="数据库端口：">
+                                        <el-input v-model="form.database.port"></el-input>
+                                    </el-form-item>
+                                    <el-form-item label="数据表前缀：">
+                                        <el-input v-model="form.database.prefix"></el-input>
+                                    </el-form-item>
+                                </div>
+                            </el-card>
+
+                            <el-card class="tabs2_card" style="margin-top: 10px;">
+                                <div slot="header" class="clearfix">
+                                    <span>站点信息</span>
+                                </div>
+                                <div style="width: 50%;">
+                                    <el-form-item label="后台域名：">
+                                        <el-input v-model="form.site.domain"></el-input>
+                                    </el-form-item>
+                                    <el-form-item label="管理员用户名：">
+                                        <el-input v-model="form.site.user"></el-input>
+                                    </el-form-item>
+                                    <el-form-item label="管理员密码：">
+                                        <el-input v-model="form.site.pass"></el-input>
+                                    </el-form-item>
+                                </div>
+                            </el-card>
+                        </el-form>
+                    </div>
+                    <div style="text-align: center;margin-top: 20px;">
+                        <el-button type="primary" @click="setOptions">下一步</el-button>
+                    </div>
+                </div>
+
+                <div class="tabs" v-if="tabsIndex==3">
+                    <div v-loading="tabsIndex==3" style="height: 300px;">
+
+                    </div>
+                </div>
+
+                <div class="tabs" v-if="tabsIndex==4">
+                    <div style="margin-top: 20px">
+                        <el-result icon="success" title="安装成功" subTitle="">
+                            <template slot="extra">
+                                <el-button type="primary" size="medium" @click="gotoManage">进入后台</el-button>
+                            </template>
+                        </el-result>
+                    </div>
+                </div>
+
+
+
+
+
+            </div>
+        </el-card>
+
+    </div>
+
+    <script>
+        var app=new Vue({
+            el: '#app',
+            data: {
+                step: 0,
+                tabsIndex: 0,
+                envRequire: [],
+                envRequire_result: false,
+                form:{
+                    database:{
+                        host:'localhost',
+                        user:'',
+                        pass:'',
+                        database:'',
+                        port:'3306',
+                        prefix:'a_',
+                    },
+                    site:{
+                        domain: getDomain('host'),
+                        user:'superadmin',
+                        pass:'123456'
+                    }
+                },
+                rules:{
+                    'database.user':[{required: true, message: '请输入数据库用户名', trigger: 'blur'}],
+                    'database.pass':[{required: true, message: '请输入数据库密码', trigger: 'blur'}],
+                    'database.database':[{required: true, message: '请输入数据库名称', trigger: 'blur'}],
+                }
+            },
+            methods: {
+                checkEnv: function(){
+                    let that=this;
+                    http._post('/index/install/checkEnv',{},function(res){
+                        that.envRequire=res.data.env;
+                        that.envRequire_result=res.data.result;
+                    })
+                },
+                setOptions: function () {
+                    this.$refs.form.validate((valid) => {
+                        if (!valid){
+                            return;
+                        }
+                        let that=this;
+                        that.step++;
+                        that.tabsIndex++;
+                        http._post('/index/install/setOptions',this.form,function(res){
+                            if (res.data.code==1){
+                                that.step++;
+                                that.tabsIndex++;
+                            }else{
+                                that.step--;
+                                that.tabsIndex--;
+                                showMsg({
+                                    msg:res.data.msg,
+                                    type:'error',
+                                    duration:10000
+                                });
+                            }
+                        })
+                    });
+                },
+                gotoManage: function () {
+                    window.open('http://'+this.form.site.domain);
+                }
+            }
+        });
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,205 @@
+{
+  "id": "3104590",
+  "name": "jamyAdmin",
+  "font_family": "element-icons",
+  "css_prefix_text": "el-icon-",
+  "description": "",
+  "glyphs": [
+    {
+      "icon_id": "16103142",
+      "name": "工作流（全局共享）",
+      "font_class": "workflow",
+      "unicode": "e648",
+      "unicode_decimal": 58952
+    },
+    {
+      "icon_id": "716022",
+      "name": "退出家族",
+      "font_class": "tuichujiazu",
+      "unicode": "e63d",
+      "unicode_decimal": 58941
+    },
+    {
+      "icon_id": "5387705",
+      "name": "服务",
+      "font_class": "fuwu",
+      "unicode": "eb36",
+      "unicode_decimal": 60214
+    },
+    {
+      "icon_id": "13972471",
+      "name": "服务机构",
+      "font_class": "fuwujigou",
+      "unicode": "e681",
+      "unicode_decimal": 59009
+    },
+    {
+      "icon_id": "17334994",
+      "name": "增加人员",
+      "font_class": "zengjiarenyuan",
+      "unicode": "e60b",
+      "unicode_decimal": 58891
+    },
+    {
+      "icon_id": "25163524",
+      "name": "打听求助",
+      "font_class": "datingqiuzhu",
+      "unicode": "fd44",
+      "unicode_decimal": 64836
+    },
+    {
+      "icon_id": "3921678",
+      "name": "值班表",
+      "font_class": "rota",
+      "unicode": "e626",
+      "unicode_decimal": 58918
+    },
+    {
+      "icon_id": "21034452",
+      "name": "值班表",
+      "font_class": "zhibanbiao",
+      "unicode": "e63c",
+      "unicode_decimal": 58940
+    },
+    {
+      "icon_id": "6866611",
+      "name": "互动反馈",
+      "font_class": "hudongfankui",
+      "unicode": "e601",
+      "unicode_decimal": 58881
+    },
+    {
+      "icon_id": "25070914",
+      "name": "问题反馈",
+      "font_class": "wentifankui",
+      "unicode": "e6b7",
+      "unicode_decimal": 59063
+    },
+    {
+      "icon_id": "8084569",
+      "name": "分配",
+      "font_class": "fenpei",
+      "unicode": "e616",
+      "unicode_decimal": 58902
+    },
+    {
+      "icon_id": "1090745",
+      "name": "设备",
+      "font_class": "device",
+      "unicode": "e69a",
+      "unicode_decimal": 59034
+    },
+    {
+      "icon_id": "3961350",
+      "name": "信息",
+      "font_class": "xinxi",
+      "unicode": "e629",
+      "unicode_decimal": 58921
+    },
+    {
+      "icon_id": "4399999",
+      "name": "统计",
+      "font_class": "tongji",
+      "unicode": "e64a",
+      "unicode_decimal": 58954
+    },
+    {
+      "icon_id": "11649634",
+      "name": "组织机构",
+      "font_class": "zuzhijigou",
+      "unicode": "e64e",
+      "unicode_decimal": 58958
+    },
+    {
+      "icon_id": "19708208",
+      "name": "困难残疾人",
+      "font_class": "kunnancanjiren",
+      "unicode": "e653",
+      "unicode_decimal": 58963
+    },
+    {
+      "icon_id": "8039507",
+      "name": "报警系统",
+      "font_class": "baojingxitong",
+      "unicode": "e673",
+      "unicode_decimal": 58995
+    },
+    {
+      "icon_id": "1969469",
+      "name": "我的请假单",
+      "font_class": "wodeqingjiadan",
+      "unicode": "e621",
+      "unicode_decimal": 58913
+    },
+    {
+      "icon_id": "3978006",
+      "name": "规则管理",
+      "font_class": "guizeguanli",
+      "unicode": "e61c",
+      "unicode_decimal": 58908
+    },
+    {
+      "icon_id": "3703056",
+      "name": "投票",
+      "font_class": "navicon-tp",
+      "unicode": "e66d",
+      "unicode_decimal": 58989
+    },
+    {
+      "icon_id": "3854327",
+      "name": "合作",
+      "font_class": "woshou",
+      "unicode": "e658",
+      "unicode_decimal": 58968
+    },
+    {
+      "icon_id": "4910602",
+      "name": "分支机构",
+      "font_class": "fenzhijigou",
+      "unicode": "e656",
+      "unicode_decimal": 58966
+    },
+    {
+      "icon_id": "9759228",
+      "name": "总公司",
+      "font_class": "zonggongsi",
+      "unicode": "e625",
+      "unicode_decimal": 58917
+    },
+    {
+      "icon_id": "20342413",
+      "name": "个人信息",
+      "font_class": "gerenxinxi-1",
+      "unicode": "e670",
+      "unicode_decimal": 58992
+    },
+    {
+      "icon_id": "24158827",
+      "name": "个人中心-个人信息",
+      "font_class": "gerenxinxi",
+      "unicode": "e62c",
+      "unicode_decimal": 58924
+    },
+    {
+      "icon_id": "10454685",
+      "name": "权限管理",
+      "font_class": "quanxianguanli",
+      "unicode": "e62d",
+      "unicode_decimal": 58925
+    },
+    {
+      "icon_id": "8605760",
+      "name": "用户管理",
+      "font_class": "gerenzhongxin",
+      "unicode": "e667",
+      "unicode_decimal": 58983
+    },
+    {
+      "icon_id": "8634405",
+      "name": "用户管理",
+      "font_class": "yonghuguanli",
+      "unicode": "e600",
+      "unicode_decimal": 58880
+    }
+  ]
+}

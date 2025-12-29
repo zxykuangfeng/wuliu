@@ -1,0 +1,34 @@
+<?php
+namespace root;
+
+include './vendor/autoload.php';
+include './common/functions.php';
+
+//var_dump($argv);
+//var_dump(getopt('t:'));
+
+spl_autoload_register(function ($class){
+    $rootDirArr=[
+        'root'=>dirname(__FILE__), // 命名空间 对应的目录 列表
+    ];
+    $spaceArr=explode('\\',$class);
+    $rootDir=$rootDirArr[$spaceArr[0]];
+
+    unset($spaceArr[0]);
+    $filepath=implode('/',$spaceArr);
+    $path=$rootDir.'/'.$filepath.'.php';
+    if (file_exists($path)){
+        include $path;
+    }
+});
+
+if(count($argv)>2){
+    $task=getopt('t:')['t'];
+}else{
+    $task=$argv[1];
+}
+
+$class='\root\tasks\\'.($task);
+$tasker=new $class();
+$tasker->run();
+

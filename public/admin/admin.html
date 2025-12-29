@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <title>管理后台</title>
+    <meta name="renderer" content="webkit">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Cache" content="no-cache">
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <link rel="stylesheet" href="/static/common/ui/layuiadmin/layuiadmin/layui/css/layui.css" media="all">
+    <link rel="stylesheet" href="/static/common/ui/layuiadmin/layuiadmin/style/admin.css" media="all">
+    <script src="/static/common/ui/layuiadmin/layuiadmin/layui/layui.js"></script>
+    <script src="/static/adminStatic/js/common/common.js"></script>
+    <script src="/static/common/js/base64.js"></script>
+
+    <script>
+        /^http(s*):\/\//.test(location.href) || alert('请先部署到 localhost 下再访问');
+    </script>
+    <style>
+        .layui-nav-tree .layui-nav-bar {
+            background: #409eff !important;
+        }
+        .layui-layout-admin .layui-logo{
+            height: 55px;
+            line-height: 25px;
+            padding-top: 5px;
+        }
+        .layui-side-menu .layui-nav{
+            margin-top: 55px;
+        }
+        .bs-sysMsg{
+            width: 48%;
+            left: 360px;
+            position: absolute;
+        }
+        .el-carousel__container{
+            line-height: 50px;
+            background-color: #fdf6ec;
+            padding: 0 10px;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+        .el-carousel__container a{
+            display: block;
+            color: #e6a23c !important;
+            transform: translateX(100%);
+            font-size: 16px;
+        }
+        .is-active a{
+            animation: scroll 15s linear infinite;
+        }
+        @keyframes scroll {
+            0% {
+                transform: translateX(100%);
+                visibility: visible;
+            }
+            100% {
+                transform: translateX(-100%);
+                visibility: hidden;
+            }
+        }
+        .is-active a:hover{
+            animation-play-state:paused;
+        }
+    </style>
+</head>
+
+<body class="layui-layout-body">
+<div id="LAY_app" v-cloak v-loading.fullscreen.lock="loading" :class="spread?'layadmin-side-shrink':''">
+    <div class="layui-layout layui-layout-admin">
+        <div class="layui-header">
+            <!-- 头部区域 -->
+            <ul class="layui-nav layui-layout-left">
+                <li class="layui-nav-item layadmin-flexible" lay-unselect @click="spread=!spread;">
+                    <!--<a href="javascript:;" layadmin-event="flexible" title="侧边伸缩">-->
+                    <a href="javascript:;" title="侧边伸缩">
+                        <i :class="['layui-icon',spread?'layui-icon-spread-left':'layui-icon-shrink-right']" id="LAY_app_flexible"></i>
+                    </a>
+                </li>
+                <li class="layui-nav-item layui-hide-xs" lay-unselect style="display: none;">
+                    <a href="//" target="_blank" title="前台"> <i class="layui-icon layui-icon-website"></i>
+                    </a>
+                </li>
+                <li class="layui-nav-item" lay-unselect>
+                    <a href="javascript:;" layadmin-event="refresh" title="刷新"> <i class="layui-icon layui-icon-refresh-3"></i>
+                    </a>
+                </li>
+
+                <li class="layui-nav-item layui-hide-xs" lay-unselect style="display: none;">
+                    <input type="text" placeholder="搜索..." autocomplete="off" class="layui-input layui-input-search" layadmin-event="serach" lay-action="template/search.html?keywords=">
+                </li>
+            </ul>
+
+            <ul class="layui-nav layui-layout-right" lay-filter="layadmin-layout-right" style="padding-right: 5px;">
+                <li class="layui-nav-item" lay-unselect style="display: none;">
+                    <a lay-href="app/message/index.html" layadmin-event="message" lay-text="消息中心"> <i class="layui-icon layui-icon-notice"></i>
+                        <!-- 如果有新消息，则显示小圆点 --> <span class="layui-badge-dot"></span>
+                    </a>
+                </li>
+                <li class="layui-nav-item layui-hide-xs" lay-unselect>
+                    <a href="javascript:;" layadmin-event="theme"> <i class="layui-icon layui-icon-theme"></i>
+                    </a>
+                </li>
+                <li class="layui-nav-item layui-hide-xs" lay-unselect>
+                    <a href="javascript:;" layadmin-event="note"> <i class="layui-icon layui-icon-note"></i>
+                    </a>
+                </li>
+                <li class="layui-nav-item layui-hide-xs" lay-unselect>
+                    <a href="javascript:;" layadmin-event="fullscreen"> <i class="layui-icon layui-icon-screen-full"></i>
+                    </a>
+                </li>
+                <li class="layui-nav-item" lay-unselect>
+                    <a href="javascript:;">
+                        <img :src="config.domain + user.headimg" style="width: 35px;border-radius: 50%;margin-right: 5px;"> <cite id="name">{{user.nickname}}</cite>
+                    </a>
+                    <dl class="layui-nav-child" style="text-align: center; cursor: pointer;">
+                        <dd style="display: none;"><a lay-href="set/user/info.html">基本资料</a>
+                        </dd>
+                        <dd style=""><a lay-href="views/userCenter/editPassword.html">修改密码</a>
+                        </dd>
+                        <dd onclick="app.logout()"><a>退出</a>
+                        </dd>
+                    </dl>
+                </li>
+                <li class="layui-nav-item layui-hide-xs" lay-unselect style="display: none;"> <a href="javascript:;" layadmin-event="about"><i class="layui-icon layui-icon-more-vertical"></i></a>
+                </li>
+                <li class="layui-nav-item layui-show-xs-inline-block layui-hide-sm" lay-unselect> <a href="javascript:;" layadmin-event="more"><i class="layui-icon layui-icon-more-vertical"></i></a>
+                </li>
+            </ul>
+        </div>
+        <!-- 侧边菜单 -->
+        <div class="layui-side layui-side-menu" id="menuDiv">
+            <div class="layui-side-scroll">
+                <div class="layui-logo">
+                    <span v-if="siteInfo.logo" style="float: left;line-height: 50px;">
+                        <img :src="config.domain + siteInfo.logo" style="height: 30px;width: 30px;margin-top: -1px;" ondragstart="return false;">
+                    </span>
+                    <span v-if="siteInfo.logo" style="float: left;margin-left: 10px;line-height: 25px;font-size: 16px;margin-top: 1px;width: 78%;">{{siteInfo.name}}</span>
+
+                    <span v-if="!siteInfo.logo && spread" style="float: left;line-height: 50px;">
+                        <img v-if="favicon.href" :src="favicon.href" style="height: 30px;width: 30px;margin-top: -1px;" ondragstart="return false;">
+                    </span>
+                    <span v-if="!siteInfo.logo">
+                        <span style="font-size: 18px;margin-top: 1px;font-weight: 500;color: #fff;">{{siteInfo.name}}</span>
+                    </span>
+                </div>
+                <ul class="layui-nav layui-nav-tree" lay-shrink="all" id="LAY-system-side-menu" lay-filter="layadmin-system-side-menu">
+                    <li :data-name="L1.name" class="layui-nav-item" v-for="L1 in menu" @click="spread?spread=false:''">
+                        <a v-if="L1.href!=null && L1.href!=''" :href="L1.href" :lay-tips="L1.name" lay-direction="2" style="font-size: 18px;">
+                            <a v-if="L1.href==null || L1.href==''" :lay-tips="L1.name" lay-direction="2" style="font-size: 18px;"> <i :class="['layui-icon',L1.icon]" style="line-height: 40px;font-size: 18px;"></i>
+                                <cite>{{L1.name}}</cite>
+                            </a>
+                            <dl class="layui-nav-child" v-if="L1.children.length>0" v-for="L2 in L1.children">
+                                <dd :data-name="L2.href"> <a :lay-href="L2.href">{{L2.name}}</a>
+                                </dd>
+                            </dl>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        <!-- 页面标签 -->
+        <div class="layadmin-pagetabs" id="LAY_app_tabs">
+            <div class="layui-icon layadmin-tabs-control layui-icon-prev" layadmin-event="leftPage"></div>
+            <div class="layui-icon layadmin-tabs-control layui-icon-next" layadmin-event="rightPage"></div>
+            <div class="layui-icon layadmin-tabs-control layui-icon-down">
+                <ul class="layui-nav layadmin-tabs-select" lay-filter="layadmin-pagetabs-nav">
+                    <li class="layui-nav-item" lay-unselect>
+                        <a href="javascript:;"></a>
+                        <dl class="layui-nav-child layui-anim-fadein">
+                            <dd layadmin-event="closeThisTabs"><a href="javascript:;">关闭当前标签页</a>
+                            </dd>
+                            <dd layadmin-event="closeOtherTabs"><a href="javascript:;">关闭其它标签页</a>
+                            </dd>
+                            <dd layadmin-event="closeAllTabs"><a href="javascript:;">关闭全部标签页</a>
+                            </dd>
+                        </dl>
+                    </li>
+                </ul>
+            </div>
+            <div class="layui-tab" lay-unauto lay-allowClose="true" lay-filter="layadmin-layout-tabs">
+                <ul class="layui-tab-title" id="LAY_app_tabsheader">
+                    <li lay-id="./console2.html" lay-attr="./console2.html" class="layui-this">
+                        <i class="layui-icon layui-icon-home"></i>
+                        <span>工作台</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        <!-- 主体内容 -->
+        <div class="layui-body" id="LAY_app_body">
+            <div class="layadmin-tabsbody-item layui-show">
+                <iframe src="./console2.html" frameborder="0" class="layadmin-iframe"></iframe>
+            </div>
+        </div>
+        <!-- 辅助元素，一般用于移动设备下遮罩 -->
+        <div class="layadmin-body-shade" layadmin-event="shade"></div>
+    </div>
+</div>
+
+
+
+<script>
+
+    var app = new Vue({
+        el: '#LAY_app',
+        data: {
+            favicon: {},
+            config: config,
+            user: ls.data.user, // 不能监听变化
+            loading: true,
+            siteInfo: {
+                id: 1
+            },
+            menu: {},
+            spread: false, // 左侧导航收缩
+            lsData: ls.data, // 可以监听变化
+            type:'',
+            systemMsg: [],
+            gdParam:{}
+        },
+        mounted: function() {
+            let that = this
+            this.type = getUrlParams('type');
+            layui.use(['element', 'layer'], function() {
+                layui.element.init();
+            });
+            this.checkLoginStatus();
+            this.autoRefreshToken();
+            this.spreadAuto();
+        },
+        methods: {
+            checkLoginStatus: function() {
+                let that = this;
+                http.get('/admin/login/checkToken', {getMenu:1}, function(res) {
+                    // that.getMenu();
+                    ls.set('actNames', res.data.menu.actNames.split(','));
+                    ls.set("user", res.data.user);
+                    ls.set("sysSetting", res.data.sysSetting);
+
+                    that.setFavicon(res.data.menu.siteInfo);
+                    document.title = res.data.menu.siteInfo.title;
+
+                    // that.actNames = ls.get('actNames');
+                    that.menu = res.data.menu.rules;
+                    that.siteInfo = res.data.menu.siteInfo;
+                    that.user = res.data.user;
+                    that.initLayui();
+
+                }).then(function(response) {
+                    that.loading = false;
+                    if(response.data.data.weakpass==1){
+                        setTimeout("openTabsPage('/admin/views/userCenter/editPassword.html','修改密码');",500)
+                    }
+                    if(that.type == 'psjb'){
+                        setTimeout("openTabsPage('/admin/views/psjb/psjbList.html','领导批示交办');",500)
+                    }else if(that.type == 'zdgz'){
+                        setTimeout("openTabsPage('/admin/views/zdgz/zdgzList.html','重点工作交办');",500)
+                    }
+                })
+            },
+            getMenu: function() {
+                let that = this;
+                return http.get('/admin/index/getMenu', {}, function(res) {
+                    that.menu = res.data.rules;
+                    that.actNameList = res.data.actNameList;
+                    that.siteInfo = res.data.siteInfo;
+                    document.title = res.data.siteInfo.title;
+                    ls.set('actNames', res.data.actNames.split(','));
+                    // that.initLayui();
+                    layui.element.render();
+                })
+            },
+            initLayui: function() {
+                if (!layui.index){
+                    layui.config({
+                        base: '/static/common/ui/layuiadmin/layuiadmin/' //静态资源所在路径
+                    }).extend({
+                        index: 'lib/index' //主入口模块
+                    }).use(['index', 'element'], function() {
+                        layui.element.init();
+                    });
+                }else{
+                    layui.element.render();
+                }
+            },
+            logout: function() {
+                ls.clear();
+                clearCookies();
+                location.href = './index.html';
+            },
+            setFavicon: function(siteInfo) {
+                let favicon = document.createElement("link");
+                if (siteInfo.logo) {
+                    favicon.href = config.apiBaseUrl + siteInfo.logo;
+                } else {
+                    favicon.href = '/favicon.ico';
+                }
+                favicon.rel = "icon";
+                this.favicon=favicon;
+                document.head.appendChild(favicon);
+            },
+            spreadAuto: function(){
+                let that=this;
+                let mb=new MutationObserver(function(mutationsList,observer){
+                    mutationsList.forEach((mutation)=>{
+                        that.spread=document.getElementById('LAY_app').className.indexOf('layadmin-side-shrink')!=-1;
+                    });
+                }).observe(
+                    document.getElementById('LAY_app'),
+                    {
+                        attributes:true,//观察node对象的属性
+                        attributeFilter:['class']//只观察class属性
+                    }
+                )
+            },
+            autoRefreshToken: function(){
+                // token到期前10分钟刷新token
+                let tokenData=ls.data.token.split('.')[1];
+                tokenData=Base64.decode(tokenData);
+                let exp=JSON.parse(tokenData).exp;
+                let now=Date.parse(new Date())/1000;
+                let refreshTime=exp-now-600;
+                setTimeout("refreshToken({resendRequest:false});",refreshTime*1000);
+                setTimeout("app.autoRefreshToken()",(refreshTime+60)*1000);
+            }
+        }
+    })
+</script>
+</body>
+
+</html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0, maximum-scale=1.0, minimum-scale=1, user-scalable=no" />
+    <title>测试页</title>
+    <script src="/static/common/js/vue/2.7.14/vue.js"></script>
+    <script src="/static/wxStatic/js/common/common.js?v=1.0.0.0"></script>
+
+</head>
+<body>
+    <div id="app">
+        <button @click='apitest'>apitest</button>
+    </div>
+
+
+    <script>
+        var app=new Vue({
+            el: '#app',
+            data: {
+
+            },
+            mounted: function(){
+            },
+            methods:{
+
+                apitest: function(){
+                    http.get('/wx/Index/test',{},function(data){
+                        console.log(data);
+                    })
+                }
+
+            }
+        })
+    </script>
+
+
+</body>
+</html>

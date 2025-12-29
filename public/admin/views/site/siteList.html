@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>站点管理</title>
+    <script src="/static/adminStatic/js/common/common.js"></script>
+</head>
+<body>
+<el-container id="app" v-cloak>
+    <el-main>
+        <el-card class="box-card" shadow="never">
+            <div slot="header" class="clearfix">
+                <span>站点列表</span>
+                <span style="float: right; display: none;" >
+                        <span>
+                            <el-input style="width: 120px;" v-model="search.keyword" size="mini" placeholder="输入关键字搜索" @keyup.enter.native="searchInfo"/>
+                        </span>
+                        <span>
+                            <el-button size="mini" type="primary" plain @click="searchInfo">搜索</el-button>
+                        </span>
+                        <span>
+                            <el-button size="mini" type="primary" @click="addFirstLevelInfo">新增</el-button>
+                        </span>
+
+                    </span>
+
+            </div>
+
+            <div class="tableToolBar">
+                <span>
+                    <span class="label">创建日期</span>
+                    <span>
+                        <el-date-picker
+                                size="mini"
+                                v-model="search.date"
+                                value-format="yyyy/MM/dd"
+                                type="daterange"
+                                range-separator="至"
+                                start-placeholder="开始日期"
+                                end-placeholder="结束日期">
+                        </el-date-picker>
+                    </span>
+                    <span class="label">状态</span>
+                    <span>
+                        <el-select size="mini" v-model="search.status" placeholder="选择状态" style="width: 100px;">
+                            <el-option
+                                    v-for="item in [{'value':'','label':'全部状态'},{'value':0,'label':'未启用'},{'value':1,'label':'已启用'}]"
+                                    :key="item.value"
+                                    :label="item.label"
+                                    :value="item.value">
+                            </el-option>
+                          </el-select>
+                    </span>
+                    <span class="label">关键字</span>
+                    <span>
+                        <el-input size="mini" style="width: 120px;" v-model="search.keyword" placeholder="输入关键字搜索" @keyup.enter.native="searchInfo"/>
+                    </span>
+                    <span>
+                        <el-button size="mini" type="primary" plain @click="searchInfo">搜索</el-button>
+                    </span>
+                    <span style="display: none;">
+                        <el-button size="mini" type="danger" plain @click="outputXlsx">导出</el-button>
+                    </span>
+                </span>
+
+                <span style="float: right;">
+                    <span>
+                        <el-button size="mini" type="primary" @click="addFirstLevelInfo">新增</el-button>
+                    </span>
+                </span>
+
+            </div>
+
+            <div id="table">
+
+                <el-table
+                        ref="table"
+                        v-loading="loading.table"
+                        :data="tableData"
+                        max-height="700"
+                        :cell-style="{padding: '8px 0'}"
+                        style="margin-bottom: 20px;"
+                        row-key="id"
+                        border
+                        highlight-current-row
+                        default-expand-all
+                        :tree-props="{children: 'children', hasChildren: 'hasChildren2'}">
+
+                    <el-table-column prop="id" label="ID" width="100"></el-table-column>
+
+                    <!--                    <el-table-column prop="pic" label="图片" width="250" align="left" show-overflow-tooltip>-->
+                    <!--                        <template slot-scope="scope">-->
+                    <!--                            <img v-if="scope.row.img" :src="config.apiBaseUrl+scope.row.img.img_thumb_path" style="width:100px;border-radius: 4px;">-->
+                    <!--                        </template>-->
+                    <!--                    </el-table-column>-->
+
+                    <el-table-column prop="name" label="名称" width="250" align="left" show-overflow-tooltip></el-table-column>
+                    <el-table-column prop="title" label="标题" width="250" align="left" show-overflow-tooltip></el-table-column>
+                    <el-table-column prop="domain_page" label="前端域名" width="250" align="left" show-overflow-tooltip></el-table-column>
+                    <el-table-column prop="sort" label="排序" width="80" align="center" show-overflow-tooltip></el-table-column>
+
+                    <el-table-column prop="create_time" label="创建时间" width="180" align="center" show-overflow-tooltip></el-table-column>
+                    <el-table-column prop="status" label="状态" width="150" align="center" show-overflow-tooltip>
+                        <template slot-scope="scope">
+                            <span v-if="scope.row.status==1">已启用</span>
+                            <span v-else>未启用</span>
+                        </template>
+                    </el-table-column>
+
+
+                    <el-table-column label="操作" width="350" align="center" fixed="right">
+                        <template slot-scope="scope">
+                            <el-button size="mini" type="primary" @click="editInfo(scope.$index, scope.row)">编辑</el-button>
+                            <el-popconfirm title="确定删除吗？" @confirm="deleteInfo(scope.$index, scope.row)" style="margin-left: 10px;">
+                                <el-button slot="reference" size="mini" type="danger">删除</el-button>
+                            </el-popconfirm>
+                        </template>
+                    </el-table-column>
+                </el-table>
+
+                <el-pagination
+                        background
+                        hide-on-single-page
+                        :page-size="pagination.pageSize"
+                        :current-page.sync="pagination.currentPage"
+                        @current-change="getList"
+                        layout="prev, pager, next"
+                        :total="pagination.total">
+                </el-pagination>
+
+            </div>
+
+
+            <div id="addOrEdit">
+
+                <el-dialog :title="dialog.title" :visible.sync="dialog.dialogFormVisible" width="30%" :close-on-click-modal="false" @close="hideDialog">
+                    <el-form :model="form" :rules="rules" ref="form" v-loading="loading.form" :label-width="dialog.formLabelWidth">
+                        <el-form-item label="名称" prop="name">
+                            <el-input v-model="form.name" autocomplete="off"></el-input>
+                        </el-form-item>
+
+                        <el-form-item label="标题" prop="name">
+                            <el-input v-model="form.title" autocomplete="off"></el-input>
+                        </el-form-item>
+
+<!--                        <el-form-item label="封面">-->
+<!--                            <el-upload-->
+<!--                                    ref="upload"-->
+<!--                                    class="uploader uploader_image"-->
+<!--                                    list-type="picture-card"-->
+<!--                                    :action="uploadUrl"-->
+<!--                                    :multiple="false"-->
+<!--                                    :headers="uploadHeaders"-->
+<!--                                    :data="{cid: 2}"-->
+<!--                                    :limit="1"-->
+<!--                                    accept=".jpg,.jpeg,.png,.gif,.bmp"-->
+<!--                                    :before-upload="uploadBefore"-->
+<!--                                    :on-success="uploadSuccess"-->
+<!--                                    :on-remove="uploadRemove">-->
+<!--                                <i class="el-icon-plus avatar-uploader-icon"></i>-->
+<!--                            </el-upload>-->
+<!--                        </el-form-item>-->
+
+                        <el-form-item label="排序">
+                            <el-input v-model="form.sort" type="number"></el-input>
+                        </el-form-item>
+
+                        <el-form-item label="状态">
+                            <el-switch v-model="form.status" :active-value="1" :inactive-value="0"></el-switch>
+                        </el-form-item>
+
+                    </el-form>
+                    <div slot="footer" class="dialog-footer">
+                        <el-button @click="hideDialog">取 消</el-button>
+                        <el-button type="primary" @click="submitInfo">确 定</el-button>
+                    </div>
+                </el-dialog>
+
+
+            </div>
+
+        </el-card>
+
+    </el-main>
+
+
+</el-container>
+
+
+<script>
+
+    var app=new Vue({
+        el: '#app',
+        "data": {
+            actNameList: ls.data.actNames,
+            loading: {
+                table: true,
+                form: false
+            },
+            // logoUrl: '',
+            tableData: [],
+            pagination: {
+                total: 0,
+                currentPage: 1,
+                pageSize: 10
+            },
+            search:{
+
+            },
+            form: {
+                id: 0,
+                name: ''
+            },
+            rules: {
+                name:[{required: true, message: '请输入名称', trigger: 'blur'}],
+            },
+            dialog: {
+                title:'',
+                dialogFormVisible: false,
+                formLabelWidth: '80px'
+            },
+            mode: '',
+            api: {
+                getList: 'admin/Site/getList',
+                saveInfo: 'admin/Site/saveInfo',
+                deleteInfo: "admin/Site/deleteInfo",
+            },
+            uploadHeaders:{token:getToken()},
+            config: config,
+            uploadUrl: config.apiBaseUrl + '/admin/Upload/uploadFileAjax',
+            fileList:[]
+        },
+        mounted: function(){
+            this.getList();
+        },
+        methods:{
+            hideDialog: function (){
+                this.dialog.dialogFormVisible = false;
+                this.form={
+                    id: 0,
+                    name: '',
+                    // logoUrl: ''
+                };
+                this.fileList=[];
+            },
+            uploadBefore: function(file){
+                this.loading.form=true;
+                this.uploadHeaders.token=getToken();// 获取最新的token
+            },
+            uploadSuccess: function (response, file, fileList){
+                this.loading.form=false;
+                if (response.code==200){
+                    this.form.img_id=response.data.id;
+                }else if(response.code==500){
+                    refreshToken({resendRequest:false});
+                    this.$refs.upload.clearFiles();
+                    showMsg({message: 'token已刷新，请重新上传',type: 'error',duration: 5000});
+                }else{
+                    showMsg(response.msg,'error');
+                }
+            },
+            uploadRemove: function(file){
+                this.form.img_id=null;
+            },
+            getList: function (page=1){
+                let that=this;
+                that.loading.table=true;
+                http.post(this.api.getList,{pagination: {page: page, limit: that.pagination.pageSize}, search:that.search},function (res) {
+                    that.tableData=res.data.rows;
+                    that.pagination.total=res.data.total;
+                    that.loading.table=false;
+                })
+            },
+            searchInfo: function(){
+                this.pagination.currentPage=1;
+                this.getList(1);
+            },
+            outputXlsx: function(){
+                let that=this;
+                that.loading.table=true;
+                http.post(this.api.getList,{search:that.search},function (res) {
+                    let rows=res.data.rows;
+                    // 定义标题字段及顺序
+                    const header = ["id", "name","status","create_time"];
+                    // 定义标题字段显示名称
+                    const headerStr=["id","名称","状态","创建时间"];
+                    let headerDisplay={};
+                    headerStr.forEach(function(value,index){
+                        headerDisplay[header[index]]=value;
+                    });
+
+                    for (let i in rows) {
+                        if (rows[i].status==0){
+                            rows[i].status='未启用';
+                        }else{
+                            rows[i].status='已启用';
+                        }
+                    }
+
+                    const newData = [headerDisplay, ...rows];
+                    const worksheet = XLSX.utils.json_to_sheet(newData, {header:header, skipHeader:true});
+                    var workbook = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(workbook, worksheet, "sheet1");
+                    XLSX.writeFile(workbook, "列表.xlsx");
+                    that.loading.table=false;
+                })
+            },
+            editInfo: function (index,row) {
+                this.dialog.title='编辑';
+                this.mode='update';;
+                this.dialog.dialogFormVisible=true;
+                let row_json=JSON.stringify(row);
+                this.form=JSON.parse(row_json);
+                //this.logoUrl=config.domain+this.form.picInfo.img_thumb_path;
+            },
+            deleteInfo: function (index,row) {
+                let that=this;
+                http.post(this.api.deleteInfo,{id:row.id},function(data){
+                    showMsg(data.msg);
+                    that.getList();
+                })
+            },
+            addChildRule: function (index,row) {
+                this.dialog.title='添加子级';
+                this.mode='add';
+                this.dialog.dialogFormVisible=true;
+                this.form.sort=99;
+                this.form.pid=row.id;
+                this.form.level=row.level+1;
+                if (row.children){
+                    this.form.sort=row.children.length+1;
+                }else{
+                    this.form.sort=1;
+                }
+                let form_json=JSON.stringify(this.form);
+                this.form=JSON.parse(form_json); // 这样页面上数据发生变动时不会卡顿
+            },
+            addFirstLevelInfo: function (){
+                this.dialog.title='添加';
+                this.mode='add';
+                this.dialog.dialogFormVisible=true;
+                this.form.sort=99;
+                this.form.status=1;
+                let form_json=JSON.stringify(this.form);
+                this.form=JSON.parse(form_json); // 这样页面上数据发生变动时不会卡顿
+            },
+            submitInfo: function (){
+                let that=this;
+                this.$refs.form.validate((valid) => {
+                    if (valid) {
+                        that.loading.form=true;
+                        http.post(this.api.saveInfo,that.form,function(data){
+                            showMsg(data.msg);
+                            that.hideDialog();
+                            that.getList(that.pagination.currentPage);
+                        }).then(
+                            function (response) {
+                                that.loading.form=false;
+                            }
+                        )
+                    }
+                })
+            },
+
+
+        }
+    })
+
+
+
+</script>
+
+
+
+</body>
+</html>

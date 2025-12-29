@@ -1,0 +1,27 @@
+{
+  "name": "投票管理系统",
+  "children": [
+    {
+      "name": "投票管理",
+      "children": [
+        {
+          "type": "menu",
+          "name": "人员管理",
+          "path": "addons/hello/admin/index.html",
+          "children": [
+            {
+              "type": "rule",
+              "name": "获取人员列表",
+              "path": "admin/user/getList"
+            }
+          ]
+        },
+        {
+          "type": "menu",
+          "name": "排名",
+          "url": "addons/hello/admin/rank.html"
+        }
+      ]
+    }
+  ]
+}

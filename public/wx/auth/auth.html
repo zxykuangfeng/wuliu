@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,intial-scale=1,user-scalable=no">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Cache" content="no-cache">
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>微信授权</title>
+    <script src="/static/common/js/vue/2.7.14/vue.js"></script>
+    <script src="/static/wxStatic/js/common/common.js"></script>
+
+    <link rel="stylesheet" href="/static/common/css/common/common.css">
+
+</head>
+<body>
+<el-container id="app" v-cloak style="width: 100%;height: 100%;">
+
+    <div v-loading.fullscreen.lock="true"></div>
+
+    <el-main v-show="false" style="display: none;">
+        <el-card class="box-card" shadow="never">
+
+            <div id="main">
+                <button @click='getCode'>getCode</button>
+
+                <button @click='alertCode'>alertCode</button>
+
+                <button @click='sendCode'>sendCode</button>
+
+                <button @click='getSession'>getSession</button>
+            </div>
+
+
+
+        </el-card>
+
+    </el-main>
+
+
+</el-container>
+
+
+<script>
+
+    function getUrlParams(name) {
+        let reg = `(^|&)${name}=([^&]*)(&|$)`
+        let r = window.location.search.substr(1).match(reg);
+        if (r != null) return unescape(r[2]); return null;
+    }
+
+    var app=new Vue({
+        el: '#app',
+        data: {
+            appid: config.wxInfo.appid
+        },
+        mounted: function(){
+            this.sendCode();
+            //this.getSession();
+        },
+        methods:{
+            getCode: function(){
+                let backcallUrl=encodeURI(config.domain+config.baseDir+'auth/auth.html');
+                let url="https://open.weixin.qq.com/connect/oauth2/authorize?appid="+this.appid+"&redirect_uri="+backcallUrl+"&response_type=code&scope=snsapi_userinfo&state=#wechat_redirect";
+                location.href=url;
+            },
+            alertCode: function(){
+                alert(getUrlParams('code'));
+            },
+            sendCode: function(){
+                if(getUrlParams('code')!=null){
+                    http.get('wx/Auth/getwxuser',{code:getUrlParams('code')},function(data){
+                        console.log(data);
+                        if (data.token!=undefined){
+                            let referer = localStorage.getItem("referer");
+                            if (referer!=undefined && referer!=null && referer!=''){
+                                localStorage.removeItem("referer");
+                                location.href=referer;
+                            }
+                        }
+                        //location.href="http://hxzpb.imjamy.com/wx/auth.html";
+                    })
+                }else{
+                    this.getCode();
+                }
+            },
+            getSession: function(){
+                http.get('wx/Wx/getsession',{},function(data){
+                    console.log(data);
+                })
+            }
+
+        }
+    })
+
+
+
+</script>
+
+
+
+</body>
+</html>

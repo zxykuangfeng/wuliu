@@ -1,0 +1,23 @@
+来源：http://www.superslide2.com/index.html
+
+<div class="slideTxtBox">
+    <div class="hd">
+        <ul><li>教育</li><li>培训</li><li>出国</li></ul>
+    </div>
+    <div class="bd">
+        <ul>
+            <li><a href="http://www.SuperSlide2.com" target="_blank">SuperSlide2.0正式发布！</a></li>
+            ...
+        </ul>
+        <ul>
+            <li><a href="http://www.SuperSlide2.com" target="_blank">名师教作文：３妙招巧写高分</a></li>
+            ...
+        </ul>
+        <ul>
+            <li><a href="http://www.SuperSlide2.com" target="_blank">澳大利亚八大名校招生说明会</a></li>
+            ...
+        </ul>
+    </div>
+</div>
+
+<script type="text/javascript">jQuery(".slideTxtBox").slide(); </script>

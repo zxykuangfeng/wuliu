@@ -1,0 +1,113 @@
+[v-cloak] {display: none;}
+
+.el-main{
+    padding: 2px !important;
+}
+
+.el-message--success{
+    /*background-color: #6ab3ff !important;*/
+    background-color: #ecf5ff !important;
+    border-color: #b3d8ff !important;
+}
+
+.el-message--success .el-icon-success{
+    color: #409EFF !important;
+}
+
+.el-message--success .el-message__content{
+    color: #409EFF !important;
+}
+
+/* 表格上方工具栏 */
+.tableToolBar{
+    height: 35px;
+}
+
+.tableToolBar .el-date-editor--daterange{
+    width: 260px;
+}
+
+.tableToolBar .label{
+    font-size: 13px;
+    padding-left: 5px;
+}
+
+.toolbar_output_div .el-scrollbar__wrap {
+    overflow-x: hidden !important;
+}
+
+.toolbar_output_div .el-divider--horizontal{
+    margin:10px 0;
+}
+
+/* 上传文件 */
+.uploader{
+
+}
+
+.uploader_image .el-upload {
+    border: 1px dashed #d9d9d9;
+    border-radius: 6px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    width: 80px;
+    height: 80px;
+}
+.uploader_image .el-upload:hover {
+    border-color: #409EFF;
+}
+.uploader_image .el-upload--picture-card{
+    line-height: 80px;
+}
+.uploader_image .el-upload-list--picture-card .el-upload-list__item{
+    width: 80px;
+    height: 80px;
+}
+.uploader .avatar-uploader-icon {
+    font-size: 28px;
+    color: #8c939d;
+    width: 80px;
+    height: 80px;
+    line-height: 80px;
+    text-align: center;
+}
+.uploader .avatar {
+    width: 80px;
+    height: 80px;
+    display: block;
+}
+
+/*滚动条*/
+::-webkit-scrollbar {
+    width:6px;
+    height: 8px;
+}
+/* 滚动槽 */
+::-webkit-scrollbar-track {
+    border-radius:8px;
+    margin: 1px;
+}
+/* 滚动条滑块 */
+::-webkit-scrollbar-thumb {
+    border-radius:8px;
+    background:rgba(80,80,80,0.3);
+}
+.el-table__fixed-right{
+    bottom: 0px !important;
+}
+
+/* 列表页 */
+.flow_watch_type_notice .el-badge__content.is-dot{
+    top:8px !important;
+    right:10px !important;
+}
+
+.detailbutton_notice{
+    margin-right: 10px;
+}
+
+.detailbutton_notice .el-badge__content.is-dot{
+    top:4px !important;
+    right:8px !important;
+}
